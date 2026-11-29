@@ -1,0 +1,13 @@
+# Binaires
+bin/
+*.exe
+*.test
+*.out
+
+# Fichiers temporaires & OS
+.DS_Store
+.idea/
+.vscode/
+
+# Conserver explicitement le fichier persistant .rl (exigence Devpost < 100 Mo)
+!data/slavery_archives.rl
