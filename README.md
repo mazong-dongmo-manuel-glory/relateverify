@@ -151,7 +151,7 @@ Chaque `ArchiveRecord` porte un attribut `perspective` :
 
 ### 1. Cloner le Dépôt
 ```bash
-git clone https://github.com/votre-user/relateverify.git
+git clone https://github.com/mazong-dongmo-manuel-glory/relateverify.git
 cd relateverify
 ```
 
