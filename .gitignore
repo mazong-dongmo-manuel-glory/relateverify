@@ -9,5 +9,11 @@ bin/
 .idea/
 .vscode/
 
+# Flutter & Mobile
+mobile/build/
+mobile/.dart_tool/
+mobile/android/.gradle/
+mobile/android/local.properties
+
 # Conserver explicitement le fichier persistant .rl (exigence Devpost < 100 Mo)
 !data/slavery_archives.rl

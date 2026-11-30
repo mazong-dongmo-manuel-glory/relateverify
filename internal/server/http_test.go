@@ -108,3 +108,86 @@ func TestServerIndexHTML(t *testing.T) {
 		t.Errorf("Expected 200 OK, got %d", rec.Code)
 	}
 }
+
+func TestServerSlaveVoyagesEndpoints(t *testing.T) {
+	srv := setupTestServer(t)
+
+	// 1. GET /api/voyages
+	reqVoyages := httptest.NewRequest("GET", "/api/voyages?search=Aurore&limit=10", nil)
+	recVoyages := httptest.NewRecorder()
+	srv.Router().ServeHTTP(recVoyages, reqVoyages)
+	if recVoyages.Code != http.StatusOK {
+		t.Errorf("Expected 200 OK for /api/voyages, got %d", recVoyages.Code)
+	}
+	var voyageRes store.VoyageListResult
+	if err := json.NewDecoder(recVoyages.Body).Decode(&voyageRes); err != nil {
+		t.Fatalf("Failed to decode voyages: %v", err)
+	}
+	if voyageRes.Total == 0 || len(voyageRes.Voyages) == 0 {
+		t.Errorf("Expected voyages > 0, got %d", voyageRes.Total)
+	}
+
+	// 2. GET /api/persons
+	reqPersons := httptest.NewRequest("GET", "/api/persons?search=Equiano&limit=5", nil)
+	recPersons := httptest.NewRecorder()
+	srv.Router().ServeHTTP(recPersons, reqPersons)
+	if recPersons.Code != http.StatusOK {
+		t.Errorf("Expected 200 OK for /api/persons, got %d", recPersons.Code)
+	}
+	var personRes store.PersonListResult
+	if err := json.NewDecoder(recPersons.Body).Decode(&personRes); err != nil {
+		t.Fatalf("Failed to decode persons: %v", err)
+	}
+	if personRes.Total == 0 {
+		t.Errorf("Expected persons > 0, got %d", personRes.Total)
+	}
+
+	// 3. GET /api/routes
+	reqRoutes := httptest.NewRequest("GET", "/api/routes", nil)
+	recRoutes := httptest.NewRecorder()
+	srv.Router().ServeHTTP(recRoutes, reqRoutes)
+	if recRoutes.Code != http.StatusOK {
+		t.Errorf("Expected 200 OK for /api/routes, got %d", recRoutes.Code)
+	}
+	var routes []store.RouteFlow
+	if err := json.NewDecoder(recRoutes.Body).Decode(&routes); err != nil {
+		t.Fatalf("Failed to decode routes: %v", err)
+	}
+	if len(routes) == 0 {
+		t.Errorf("Expected route flows > 0, got %d", len(routes))
+	}
+
+	// 4. GET /api/stats/timeline
+	reqTimeline := httptest.NewRequest("GET", "/api/stats/timeline", nil)
+	recTimeline := httptest.NewRecorder()
+	srv.Router().ServeHTTP(recTimeline, reqTimeline)
+	if recTimeline.Code != http.StatusOK {
+		t.Errorf("Expected 200 OK for /api/stats/timeline, got %d", recTimeline.Code)
+	}
+	var timeline []store.TimelineMetric
+	if err := json.NewDecoder(recTimeline.Body).Decode(&timeline); err != nil {
+		t.Fatalf("Failed to decode timeline: %v", err)
+	}
+	if len(timeline) == 0 {
+		t.Errorf("Expected timeline metrics > 0, got %d", len(timeline))
+	}
+
+	// 5. POST /api/graphrag
+	body, _ := json.Marshal(store.GraphRAGRequest{
+		Question: "Qui était Olaudah Equiano et quel navire a-t-il côtoyé ?",
+	})
+	reqRAG := httptest.NewRequest("POST", "/api/graphrag", bytes.NewBuffer(body))
+	reqRAG.Header.Set("Content-Type", "application/json")
+	recRAG := httptest.NewRecorder()
+	srv.Router().ServeHTTP(recRAG, reqRAG)
+	if recRAG.Code != http.StatusOK {
+		t.Errorf("Expected 200 OK for /api/graphrag, got %d", recRAG.Code)
+	}
+	var ragResp store.GraphRAGResponse
+	if err := json.NewDecoder(recRAG.Body).Decode(&ragResp); err != nil {
+		t.Fatalf("Failed to decode graphrag: %v", err)
+	}
+	if ragResp.Answer == "" {
+		t.Errorf("Expected non-empty GraphRAG answer")
+	}
+}

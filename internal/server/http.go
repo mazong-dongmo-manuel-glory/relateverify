@@ -10,6 +10,7 @@ import (
 	"relateverify/internal/lmstudio"
 	"relateverify/internal/store"
 	"relateverify/web"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -43,6 +44,13 @@ func (srv *Server) Router() http.Handler {
 	mux.HandleFunc("/api/verify/stream", srv.handleVerifyStream)
 	mux.HandleFunc("/api/verify", srv.handleVerifySync)
 	mux.HandleFunc("/api/graph/expand/", srv.handleGraphExpand)
+
+	// SlaveVoyages & GraphRAG Endpoints
+	mux.HandleFunc("/api/voyages", srv.handleVoyages)
+	mux.HandleFunc("/api/persons", srv.handlePersons)
+	mux.HandleFunc("/api/routes", srv.handleRoutes)
+	mux.HandleFunc("/api/stats/timeline", srv.handleTimeline)
+	mux.HandleFunc("/api/graphrag", srv.handleGraphRAG)
 
 	// Frontend Statique Embarqué
 	distFS, err := fs.Sub(web.Files, "dist")
@@ -175,6 +183,116 @@ func (srv *Server) handleGraphExpand(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(neighborhood)
+}
+
+func (srv *Server) handleVoyages(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	yearMin, _ := strconv.Atoi(q.Get("year_min"))
+	yearMax, _ := strconv.Atoi(q.Get("year_max"))
+	limit, _ := strconv.Atoi(q.Get("limit"))
+	offset, _ := strconv.Atoi(q.Get("offset"))
+	if limit <= 0 {
+		limit = 50
+	}
+
+	filter := store.VoyageFilter{
+		Search:        strings.TrimSpace(q.Get("search")),
+		Vessel:        strings.TrimSpace(q.Get("vessel")),
+		Captain:       strings.TrimSpace(q.Get("captain")),
+		Flag:          strings.TrimSpace(q.Get("flag")),
+		EmbarkPort:    strings.TrimSpace(q.Get("embark_port")),
+		DisembarkPort: strings.TrimSpace(q.Get("disembark_port")),
+		YearMin:       yearMin,
+		YearMax:       yearMax,
+		Limit:         limit,
+		Offset:        offset,
+		SortBy:        strings.TrimSpace(q.Get("sort_by")),
+		SortOrder:     strings.TrimSpace(q.Get("sort_order")),
+	}
+
+	res, err := srv.Store.QueryVoyages(filter)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(res)
+}
+
+func (srv *Server) handlePersons(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	limit, _ := strconv.Atoi(q.Get("limit"))
+	offset, _ := strconv.Atoi(q.Get("offset"))
+	if limit <= 0 {
+		limit = 50
+	}
+
+	filter := store.PersonFilter{
+		Search:   strings.TrimSpace(q.Get("search")),
+		Role:     strings.TrimSpace(q.Get("role")),
+		Ethnonym: strings.TrimSpace(q.Get("ethnonym")),
+		Gender:   strings.TrimSpace(q.Get("gender")),
+		Limit:    limit,
+		Offset:   offset,
+	}
+
+	res, err := srv.Store.QueryPersons(filter)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(res)
+}
+
+func (srv *Server) handleRoutes(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	yearMin, _ := strconv.Atoi(q.Get("year_min"))
+	yearMax, _ := strconv.Atoi(q.Get("year_max"))
+
+	routes, err := srv.Store.GetRouteFlows(yearMin, yearMax)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(routes)
+}
+
+func (srv *Server) handleTimeline(w http.ResponseWriter, r *http.Request) {
+	timeline, err := srv.Store.GetTimelineMetrics()
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(timeline)
+}
+
+func (srv *Server) handleGraphRAG(w http.ResponseWriter, r *http.Request) {
+	if r.Method != "POST" {
+		http.Error(w, "méthode POST requise", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req store.GraphRAGRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || strings.TrimSpace(req.Question) == "" {
+		http.Error(w, "requête JSON invalide ou 'question' vide", http.StatusBadRequest)
+		return
+	}
+
+	resp, err := srv.Store.ExecuteGraphRAG(r.Context(), req)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(resp)
 }
 
 func (srv *Server) Start() error {

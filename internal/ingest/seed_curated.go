@@ -32,21 +32,21 @@ func GenerateCuratedDataset(s *store.RelateStore) error {
 		s.AddModernCountry(mc)
 	}
 
-	// 2. Lieux historiques
+	// 2. Lieux historiques avec coordonnées géographiques (pour Cartographie & Flux)
 	historicalPlaces := []*store.HistoricalPlace{
-		{ID: "pl_ouidah", Name: "Ouidah", Aliases: []string{"Whydah", "Juda", "Ajuda", "Fida"}, RegionType: "embarkation_port", AliasesText: "ouidah whydah juda benin cote des esclaves"},
-		{ID: "pl_goree", Name: "Île de Gorée", Aliases: []string{"Gorée", "Goeree"}, RegionType: "embarkation_port", AliasesText: "goree senegal cap vert"},
-		{ID: "pl_bonny", Name: "Bonny", Aliases: []string{"Ibani", "Grand Bonny"}, RegionType: "embarkation_port", AliasesText: "bonny ibani bight of biafra nigeria"},
-		{ID: "pl_luanda", Name: "Luanda", Aliases: []string{"São Paulo de Luanda"}, RegionType: "embarkation_port", AliasesText: "luanda angola congo portugal"},
-		{ID: "pl_elmina", Name: "Elmina", Aliases: []string{"São Jorge da Mina", "Mina"}, RegionType: "embarkation_port", AliasesText: "elmina gold coast ghana"},
-		{ID: "pl_cap_francais", Name: "Cap-Français", Aliases: []string{"Le Cap", "Cap-Haïtien", "Cap-Henry"}, RegionType: "disembarkation_port", AliasesText: "cap francais le cap haiti saint domingue"},
-		{ID: "pl_port_au_prince", Name: "Port-au-Prince", Aliases: []string{"Port-Républicain"}, RegionType: "disembarkation_port", AliasesText: "port au prince saint domingue haiti"},
-		{ID: "pl_havana", Name: "La Havane", Aliases: []string{"Havana", "San Cristóbal de La Habana"}, RegionType: "disembarkation_port", AliasesText: "la havane cuba caribes"},
-		{ID: "pl_salvador", Name: "Salvador da Bahia", Aliases: []string{"Bahia", "São Salvador"}, RegionType: "disembarkation_port", AliasesText: "salvador bahia bresil recife"},
-		{ID: "pl_kingston", Name: "Kingston", Aliases: []string{"Port Royal"}, RegionType: "disembarkation_port", AliasesText: "kingston jamaica caribes"},
-		{ID: "pl_charleston", Name: "Charleston", Aliases: []string{"Charles Town"}, RegionType: "disembarkation_port", AliasesText: "charleston south carolina usa"},
-		{ID: "pl_nantes", Name: "Nantes", Aliases: []string{"Port de Nantes"}, RegionType: "home_port", AliasesText: "nantes loire bretagne france armateurs"},
-		{ID: "pl_liverpool", Name: "Liverpool", Aliases: []string{"Port of Liverpool"}, RegionType: "home_port", AliasesText: "liverpool merseyside uk"},
+		{ID: "pl_ouidah", Name: "Ouidah", Aliases: []string{"Whydah", "Juda", "Ajuda", "Fida"}, RegionType: "embarkation_port", Latitude: 6.36, Longitude: 2.08, AliasesText: "ouidah whydah juda benin cote des esclaves"},
+		{ID: "pl_goree", Name: "Île de Gorée", Aliases: []string{"Gorée", "Goeree"}, RegionType: "embarkation_port", Latitude: 14.67, Longitude: -17.40, AliasesText: "goree senegal cap vert"},
+		{ID: "pl_bonny", Name: "Bonny", Aliases: []string{"Ibani", "Grand Bonny"}, RegionType: "embarkation_port", Latitude: 4.45, Longitude: 7.17, AliasesText: "bonny ibani bight of biafra nigeria"},
+		{ID: "pl_luanda", Name: "Luanda", Aliases: []string{"São Paulo de Luanda"}, RegionType: "embarkation_port", Latitude: -8.84, Longitude: 13.23, AliasesText: "luanda angola congo portugal"},
+		{ID: "pl_elmina", Name: "Elmina", Aliases: []string{"São Jorge da Mina", "Mina"}, RegionType: "embarkation_port", Latitude: 5.08, Longitude: -1.35, AliasesText: "elmina gold coast ghana"},
+		{ID: "pl_cap_francais", Name: "Cap-Français", Aliases: []string{"Le Cap", "Cap-Haïtien", "Cap-Henry"}, RegionType: "disembarkation_port", Latitude: 19.76, Longitude: -72.20, AliasesText: "cap francais le cap haiti saint domingue"},
+		{ID: "pl_port_au_prince", Name: "Port-au-Prince", Aliases: []string{"Port-Républicain"}, RegionType: "disembarkation_port", Latitude: 18.54, Longitude: -72.34, AliasesText: "port au prince saint domingue haiti"},
+		{ID: "pl_havana", Name: "La Havane", Aliases: []string{"Havana", "San Cristóbal de La Habana"}, RegionType: "disembarkation_port", Latitude: 23.11, Longitude: -82.37, AliasesText: "la havane cuba caribes"},
+		{ID: "pl_salvador", Name: "Salvador da Bahia", Aliases: []string{"Bahia", "São Salvador"}, RegionType: "disembarkation_port", Latitude: -12.97, Longitude: -38.51, AliasesText: "salvador bahia bresil recife"},
+		{ID: "pl_kingston", Name: "Kingston", Aliases: []string{"Port Royal"}, RegionType: "disembarkation_port", Latitude: 17.97, Longitude: -76.79, AliasesText: "kingston jamaica caribes"},
+		{ID: "pl_charleston", Name: "Charleston", Aliases: []string{"Charles Town"}, RegionType: "disembarkation_port", Latitude: 32.78, Longitude: -79.93, AliasesText: "charleston south carolina usa"},
+		{ID: "pl_nantes", Name: "Nantes", Aliases: []string{"Port de Nantes"}, RegionType: "home_port", Latitude: 47.22, Longitude: -1.55, AliasesText: "nantes loire bretagne france armateurs"},
+		{ID: "pl_liverpool", Name: "Liverpool", Aliases: []string{"Port of Liverpool"}, RegionType: "home_port", Latitude: 53.40, Longitude: -2.99, AliasesText: "liverpool merseyside uk"},
 	}
 	for _, pl := range historicalPlaces {
 		s.AddHistoricalPlace(pl)
@@ -141,6 +141,111 @@ func GenerateCuratedDataset(s *store.RelateStore) error {
 			OriginEthnonym: "Bermudian",
 			BirthYearEst:   1788,
 			AliasesText:    "mary prince bermudes turks island antilles autobiographie premiere femme",
+		},
+		// Registre des Noms Africains (African Names Database / Enslaved.org)
+		{
+			ID:             "p_name_kwame",
+			CanonicalName:  "Kwame",
+			AfricanName:    "Kwame",
+			Aliases:        []string{"Quamina", "Quame"},
+			Role:           "enslaved",
+			Gender:         "male",
+			Age:            22,
+			HeightInches:   66.0,
+			OriginEthnonym: "Ashanti",
+			BirthYearEst:   1762,
+			AliasesText:    "kwame quamina ashanti gold coast captif",
+		},
+		{
+			ID:             "p_name_amina",
+			CanonicalName:  "Amina",
+			AfricanName:    "Amina",
+			Aliases:        []string{"Aminata"},
+			Role:           "enslaved",
+			Gender:         "female",
+			Age:            19,
+			HeightInches:   62.5,
+			OriginEthnonym: "Hausa",
+			BirthYearEst:   1765,
+			AliasesText:    "amina aminata hausa kano captive",
+		},
+		{
+			ID:             "p_name_kofi",
+			CanonicalName:  "Kofi",
+			AfricanName:    "Kofi",
+			Aliases:        []string{"Cuffy", "Koffi"},
+			Role:           "enslaved",
+			Gender:         "boy",
+			Age:            13,
+			HeightInches:   54.0,
+			OriginEthnonym: "Fante",
+			BirthYearEst:   1771,
+			AliasesText:    "kofi cuffy fante elmina enfant captif",
+		},
+		{
+			ID:             "p_name_zola",
+			CanonicalName:  "Zola",
+			AfricanName:    "Zola",
+			Aliases:        []string{"Nzola"},
+			Role:           "enslaved",
+			Gender:         "male",
+			Age:            27,
+			HeightInches:   68.0,
+			OriginEthnonym: "Kongo",
+			BirthYearEst:   1757,
+			AliasesText:    "zola nzola kongo luanda captif",
+		},
+		{
+			ID:             "p_name_fatima",
+			CanonicalName:  "Fatima",
+			AfricanName:    "Fatou",
+			Aliases:        []string{"Fatoumata"},
+			Role:           "enslaved",
+			Gender:         "girl",
+			Age:            15,
+			HeightInches:   59.0,
+			OriginEthnonym: "Fulani",
+			BirthYearEst:   1769,
+			AliasesText:    "fatima fatou peul fulani senegambie captive",
+		},
+		{
+			ID:             "p_name_ayodele",
+			CanonicalName:  "Ayodele",
+			AfricanName:    "Ayodele",
+			Aliases:        []string{"Ayo"},
+			Role:           "enslaved",
+			Gender:         "female",
+			Age:            24,
+			HeightInches:   63.0,
+			OriginEthnonym: "Yoruba",
+			BirthYearEst:   1760,
+			AliasesText:    "ayodele ayo yoruba oyo bight of benin",
+		},
+		{
+			ID:             "p_name_chidubem",
+			CanonicalName:  "Chidubem",
+			AfricanName:    "Chidubem",
+			Aliases:        []string{"Dubem"},
+			Role:           "enslaved",
+			Gender:         "male",
+			Age:            29,
+			HeightInches:   67.5,
+			OriginEthnonym: "Igbo",
+			BirthYearEst:   1755,
+			AliasesText:    "chidubem dubem igbo biafra bonny",
+		},
+		{
+			ID:             "p_name_samba",
+			CanonicalName:  "Samba",
+			AfricanName:    "Samba",
+			Aliases:        []string{"Samba Bambara"},
+			Role:           "enslaved",
+			Gender:         "male",
+			Age:            21,
+			HeightInches:   69.0,
+			OriginEthnonym: "Wolof",
+			BirthYearEst:   1763,
+			AliasesText:    "samba wolof goree senegal captif",
 		},
 	}
 	for _, p := range persons {
@@ -333,6 +438,7 @@ func GenerateCuratedDataset(s *store.RelateStore) error {
 	curatedVoyages := []struct {
 		vesselID       string
 		voyageID       string
+		vesselName     string
 		yearStart      int
 		yearEnd        int
 		embarked       int
@@ -341,18 +447,31 @@ func GenerateCuratedDataset(s *store.RelateStore) error {
 		embarkPlaceID  string
 		disembarkPlace string
 		archiveID      string
+		captain        string
+		flag           string
+		outcome        string
+		durationDays   int
 	}{
-		{"v_aurore", "vy_aurore_1784", 1784, 1784, 350, 308, 0.12, "pl_ouidah", "pl_cap_francais", "arc_sv_aurore_1784"},
-		{"v_concorde", "vy_concorde_1717", 1717, 1717, 516, 455, 0.118, "pl_ouidah", "pl_cap_francais", "arc_sv_concorde_1717"},
-		{"v_brookes", "vy_brookes_1788", 1788, 1788, 609, 540, 0.113, "pl_bonny", "pl_kingston", "arc_brookes_abolition"},
-		{"v_amistad", "vy_amistad_1839", 1839, 1839, 53, 53, 0.0, "pl_havana", "pl_havana", "arc_amistad_supreme_court"},
-		{"v_zong", "vy_zong_1781", 1781, 1781, 442, 208, 0.529, "pl_bonny", "pl_kingston", "arc_zong_massacre_1781"},
-		{"v_clotilda", "vy_clotilda_1860", 1860, 1860, 110, 110, 0.0, "pl_ouidah", "pl_charleston", "arc_clotilda_1860"},
-		{"v_marie_seraphique", "vy_ms_1769", 1769, 1769, 312, 278, 0.109, "pl_luanda", "pl_cap_francais", "arc_sv_aurore_1784"},
-		{"v_vigilante", "vy_vig_1822", 1822, 1822, 345, 0, 0.15, "pl_bonny", "pl_salvador", "arc_clandestine_caribbean_1825"},
+		{"v_aurore", "vy_aurore_1784", "L'Aurore", 1784, 1784, 350, 308, 0.12, "pl_ouidah", "pl_cap_francais", "arc_sv_aurore_1784", "Capitaine De La Vergnier", "France", "Completed", 62},
+		{"v_concorde", "vy_concorde_1717", "La Concorde", 1717, 1717, 516, 455, 0.118, "pl_ouidah", "pl_cap_francais", "arc_sv_concorde_1717", "Pierre Dosset", "France", "Completed", 74},
+		{"v_brookes", "vy_brookes_1788", "The Brookes", 1788, 1788, 609, 540, 0.113, "pl_bonny", "pl_kingston", "arc_brookes_abolition", "Captain Clement Noble", "Royaume-Uni", "Completed", 49},
+		{"v_amistad", "vy_amistad_1839", "La Amistad", 1839, 1839, 53, 53, 0.0, "pl_havana", "pl_havana", "arc_amistad_supreme_court", "Ramón Ferrer", "Espagne", "Insurrection / Captured", 63},
+		{"v_zong", "vy_zong_1781", "The Zong", 1781, 1781, 442, 208, 0.529, "pl_bonny", "pl_kingston", "arc_zong_massacre_1781", "Luke Collingwood", "Royaume-Uni", "Massacre at sea", 112},
+		{"v_clotilda", "vy_clotilda_1860", "The Clotilda", 1860, 1860, 110, 110, 0.0, "pl_ouidah", "pl_charleston", "arc_clotilda_1860", "William Foster", "États-Unis", "Clandestine / Scuttled", 45},
+		{"v_marie_seraphique", "vy_ms_1769", "La Marie-Séraphique", 1769, 1769, 312, 278, 0.109, "pl_luanda", "pl_cap_francais", "arc_sv_aurore_1784", "Gaugy", "France", "Completed", 85},
+		{"v_vigilante", "vy_vig_1822", "Le Vigilante", 1822, 1822, 345, 0, 0.15, "pl_bonny", "pl_salvador", "arc_clandestine_caribbean_1825", "Capitaine Pompée", "France", "Captured by Royal Navy", 40},
 	}
 
 	for _, cv := range curatedVoyages {
+		embName := "Ouidah"
+		if pl, ok := s.HistoricalPlaces[cv.embarkPlaceID]; ok {
+			embName = pl.Name
+		}
+		disName := "Cap-Français"
+		if pl, ok := s.HistoricalPlaces[cv.disembarkPlace]; ok {
+			disName = pl.Name
+		}
+
 		vy := &store.Voyage{
 			ID:               cv.voyageID,
 			YearStart:        cv.yearStart,
@@ -360,6 +479,13 @@ func GenerateCuratedDataset(s *store.RelateStore) error {
 			EmbarkedCount:    cv.embarked,
 			DisembarkedCount: cv.disembarked,
 			MortalityRate:    cv.mortality,
+			VesselName:       cv.vesselName,
+			Captain:          cv.captain,
+			Flag:             cv.flag,
+			EmbarkPort:       embName,
+			DisembarkPort:    disName,
+			Outcome:          cv.outcome,
+			DurationDays:     cv.durationDays,
 		}
 		s.AddVoyage(vy)
 
@@ -422,6 +548,43 @@ func GenerateCuratedDataset(s *store.RelateStore) error {
 		},
 	})
 
+	// Relations pour le Registre des Noms Africains
+	s.AddRelationship(&store.Relationship{
+		ID:       "rel_name_kwame_vy",
+		SourceID: "p_name_kwame",
+		TargetID: "vy_aurore_1784",
+		Type:     "TRAVELED_ON",
+		Properties: map[string]interface{}{"status": "enslaved", "embarkation": "Ouidah"},
+	})
+	s.AddRelationship(&store.Relationship{
+		ID:       "rel_name_amina_vy",
+		SourceID: "p_name_amina",
+		TargetID: "vy_aurore_1784",
+		Type:     "TRAVELED_ON",
+		Properties: map[string]interface{}{"status": "enslaved", "embarkation": "Ouidah"},
+	})
+	s.AddRelationship(&store.Relationship{
+		ID:       "rel_name_kofi_vy",
+		SourceID: "p_name_kofi",
+		TargetID: "vy_concorde_1717",
+		Type:     "TRAVELED_ON",
+		Properties: map[string]interface{}{"status": "enslaved", "embarkation": "Elmina"},
+	})
+	s.AddRelationship(&store.Relationship{
+		ID:       "rel_name_zola_vy",
+		SourceID: "p_name_zola",
+		TargetID: "vy_ms_1769",
+		Type:     "TRAVELED_ON",
+		Properties: map[string]interface{}{"status": "enslaved", "embarkation": "Luanda"},
+	})
+	s.AddRelationship(&store.Relationship{
+		ID:       "rel_name_fatima_vy",
+		SourceID: "p_name_fatima",
+		TargetID: "vy_brookes_1788",
+		Type:     "TRAVELED_ON",
+		Properties: map[string]interface{}{"status": "enslaved", "embarkation": "Bonny"},
+	})
+
 	// 8. Synthèse de 2 500 expéditions et archives supplémentaires pour atteindre un volume
 	// représentatif de SlaveVoyages (calibré pour générer un fichier .rl de 15 à 30 Mo uncompressed,
 	// restant très rapide en mémoire et léger sous Git).
@@ -438,6 +601,23 @@ func seedSyntheticTrips(s *store.RelateStore, count int) {
 	vesselPrefixes := []string{"Le Triomphant", "L'Espérance", "La Vénus", "Le Prince Noir", "The Good Fortune", "The Black Joke", "São José", "Nuestra Señora", "L'Aimable Marthe", "The Royal African"}
 	flags := []string{"France", "Royaume-Uni", "Portugal", "Espagne", "États-Unis", "Pays-Bas"}
 
+	captains := []string{"Pierre Lecomte", "John Hawkins", "François Dejean", "William Bligh", "António da Silva", "Jean-Baptiste Gruel", "Thomas Leyland", "Manuel de Sousa"}
+	embarkMap := map[string]string{
+		"pl_ouidah": "Ouidah (Bénin)",
+		"pl_goree":  "Île de Gorée (Sénégal)",
+		"pl_bonny":  "Bonny (Biafra)",
+		"pl_luanda": "Luanda (Angola)",
+		"pl_elmina": "Elmina (Gold Coast)",
+	}
+	disembarkMap := map[string]string{
+		"pl_cap_francais":   "Cap-Français (Saint-Domingue)",
+		"pl_port_au_prince": "Port-au-Prince (Saint-Domingue)",
+		"pl_havana":         "La Havane (Cuba)",
+		"pl_salvador":       "Salvador da Bahia (Brésil)",
+		"pl_kingston":       "Kingston (Jamaïque)",
+		"pl_charleston":     "Charleston (USA)",
+	}
+
 	for i := 1; i <= count; i++ {
 		vID := fmt.Sprintf("v_synth_%04d", i)
 		vyID := fmt.Sprintf("vy_synth_%04d", i)
@@ -449,6 +629,7 @@ func seedSyntheticTrips(s *store.RelateStore, count int) {
 		disembarked := int(float64(embarked) * (1.0 - mortality))
 		vName := fmt.Sprintf("%s %d", vesselPrefixes[rng.Intn(len(vesselPrefixes))], (i%100)+1)
 		flag := flags[rng.Intn(len(flags))]
+		capt := captains[i%len(captains)]
 
 		embPlace := embarkPlaces[rng.Intn(len(embarkPlaces))]
 		disPlace := disembarkPlaces[rng.Intn(len(disembarkPlaces))]
@@ -461,7 +642,8 @@ func seedSyntheticTrips(s *store.RelateStore, count int) {
 			RigType:     "Trois-mâts",
 			Tonnage:     150 + rng.Intn(250),
 			Flag:        flag,
-			AliasesText: fmt.Sprintf("%s %s negrier", vName, flag),
+			Captain:     capt,
+			AliasesText: fmt.Sprintf("%s %s negrier %s", vName, flag, capt),
 		})
 
 		// Voyage
@@ -472,6 +654,13 @@ func seedSyntheticTrips(s *store.RelateStore, count int) {
 			EmbarkedCount:    embarked,
 			DisembarkedCount: disembarked,
 			MortalityRate:    mortality,
+			VesselName:       vName,
+			Captain:          capt,
+			Flag:             flag,
+			EmbarkPort:       embarkMap[embPlace],
+			DisembarkPort:    disembarkMap[disPlace],
+			Outcome:          "Completed",
+			DurationDays:     42 + rng.Intn(50),
 		})
 
 		// Archive

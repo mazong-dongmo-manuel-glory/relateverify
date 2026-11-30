@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"time"
 )
 
 // Cytoscape node colors as specified in section 7.2 of the blueprint
@@ -738,4 +739,428 @@ func (s *RelateStore) addVoyageToNeighborhood(vy *Voyage, g *GraphNeighborhood, 
 			}
 		}
 	}
+}
+
+// QueryVoyages permet l'exploration paginée et filtrée façon SlaveVoyages.org
+func (s *RelateStore) QueryVoyages(filter VoyageFilter) (*VoyageListResult, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	if filter.Limit <= 0 {
+		filter.Limit = 20
+	}
+	if filter.Limit > 100 {
+		filter.Limit = 100
+	}
+	if filter.Offset < 0 {
+		filter.Offset = 0
+	}
+	if filter.YearMin <= 0 {
+		filter.YearMin = 1500
+	}
+	if filter.YearMax <= 0 {
+		filter.YearMax = 1900
+	}
+
+	searchLower := strings.ToLower(strings.TrimSpace(filter.Search))
+	vesselLower := strings.ToLower(strings.TrimSpace(filter.Vessel))
+	captLower := strings.ToLower(strings.TrimSpace(filter.Captain))
+	flagLower := strings.ToLower(strings.TrimSpace(filter.Flag))
+	embarkLower := strings.ToLower(strings.TrimSpace(filter.EmbarkPort))
+	disembarkLower := strings.ToLower(strings.TrimSpace(filter.DisembarkPort))
+
+	var filtered []*Voyage
+	totalEmbarked := 0
+	totalDisembarked := 0
+	mortalitySum := 0.0
+
+	for _, vy := range s.Voyages {
+		if vy.YearStart < filter.YearMin || vy.YearStart > filter.YearMax {
+			continue
+		}
+		if searchLower != "" {
+			combined := strings.ToLower(fmt.Sprintf("%s %s %s %s %s", vy.VesselName, vy.Captain, vy.Flag, vy.EmbarkPort, vy.DisembarkPort))
+			if !strings.Contains(combined, searchLower) {
+				continue
+			}
+		}
+		if vesselLower != "" && !strings.Contains(strings.ToLower(vy.VesselName), vesselLower) {
+			continue
+		}
+		if captLower != "" && !strings.Contains(strings.ToLower(vy.Captain), captLower) {
+			continue
+		}
+		if flagLower != "" && !strings.Contains(strings.ToLower(vy.Flag), flagLower) {
+			continue
+		}
+		if embarkLower != "" && !strings.Contains(strings.ToLower(vy.EmbarkPort), embarkLower) {
+			continue
+		}
+		if disembarkLower != "" && !strings.Contains(strings.ToLower(vy.DisembarkPort), disembarkLower) {
+			continue
+		}
+
+		filtered = append(filtered, vy)
+		totalEmbarked += vy.EmbarkedCount
+		totalDisembarked += vy.DisembarkedCount
+		mortalitySum += vy.MortalityRate
+	}
+
+	// Tri par défaut : par année décroissante
+	sort.Slice(filtered, func(i, j int) bool {
+		if filter.SortOrder == "asc" {
+			return filtered[i].YearStart < filtered[j].YearStart
+		}
+		return filtered[i].YearStart > filtered[j].YearStart
+	})
+
+	total := len(filtered)
+	start := filter.Offset
+	if start > total {
+		start = total
+	}
+	end := start + filter.Limit
+	if end > total {
+		end = total
+	}
+
+	result := &VoyageListResult{
+		Total:   total,
+		Limit:   filter.Limit,
+		Offset:  filter.Offset,
+		Voyages: filtered[start:end],
+	}
+	result.StatsHeader.TotalEmbarked = totalEmbarked
+	result.StatsHeader.TotalDisembarked = totalDisembarked
+	if total > 0 {
+		result.StatsHeader.AvgMortality = mortalitySum / float64(total)
+	}
+
+	return result, nil
+}
+
+// QueryPersons permet d'interroger le Registre des Noms Africains & Biographies (African Names)
+func (s *RelateStore) QueryPersons(filter PersonFilter) (*PersonListResult, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	if filter.Limit <= 0 {
+		filter.Limit = 20
+	}
+	if filter.Limit > 100 {
+		filter.Limit = 100
+	}
+	if filter.Offset < 0 {
+		filter.Offset = 0
+	}
+
+	searchLower := strings.ToLower(strings.TrimSpace(filter.Search))
+	roleLower := strings.ToLower(strings.TrimSpace(filter.Role))
+	ethnoLower := strings.ToLower(strings.TrimSpace(filter.Ethnonym))
+	genderLower := strings.ToLower(strings.TrimSpace(filter.Gender))
+
+	var filtered []*Person
+	for _, p := range s.Persons {
+		if searchLower != "" {
+			combined := strings.ToLower(fmt.Sprintf("%s %s %s %s", p.CanonicalName, p.AfricanName, strings.Join(p.Aliases, " "), p.OriginEthnonym))
+			if !strings.Contains(combined, searchLower) {
+				continue
+			}
+		}
+		if roleLower != "" && !strings.Contains(strings.ToLower(p.Role), roleLower) {
+			continue
+		}
+		if ethnoLower != "" && !strings.Contains(strings.ToLower(p.OriginEthnonym), ethnoLower) {
+			continue
+		}
+		if genderLower != "" && strings.ToLower(p.Gender) != genderLower {
+			continue
+		}
+		filtered = append(filtered, p)
+	}
+
+	total := len(filtered)
+	start := filter.Offset
+	if start > total {
+		start = total
+	}
+	end := start + filter.Limit
+	if end > total {
+		end = total
+	}
+
+	return &PersonListResult{
+		Total:   total,
+		Limit:   filter.Limit,
+		Offset:  filter.Offset,
+		Persons: filtered[start:end],
+	}, nil
+}
+
+// GetRouteFlows calcule les flux géographiques maritimes avec coordonnées pour la cartographie
+func (s *RelateStore) GetRouteFlows(yearMin, yearMax int) ([]RouteFlow, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	if yearMin <= 0 {
+		yearMin = 1500
+	}
+	if yearMax <= 0 {
+		yearMax = 1900
+	}
+
+	type routeKey struct {
+		from string
+		to   string
+	}
+	flowMap := make(map[routeKey]*RouteFlow)
+
+	for _, vy := range s.Voyages {
+		if vy.YearStart < yearMin || vy.YearStart > yearMax {
+			continue
+		}
+
+		var fromPlace, toPlace *HistoricalPlace
+		for _, rel := range s.OutEdges[vy.ID] {
+			if rel.Type == "EMBARKED_AT" {
+				fromPlace = s.HistoricalPlaces[rel.TargetID]
+			} else if rel.Type == "DISEMBARKED_AT" {
+				toPlace = s.HistoricalPlaces[rel.TargetID]
+			}
+		}
+
+		if fromPlace != nil && toPlace != nil {
+			key := routeKey{from: fromPlace.Name, to: toPlace.Name}
+			if flow, ok := flowMap[key]; ok {
+				flow.VoyageCount++
+				flow.TotalCaptives += vy.DisembarkedCount
+			} else {
+				flowMap[key] = &RouteFlow{
+					EmbarkPlace:     fromPlace.Name,
+					EmbarkCoords:    []float64{fromPlace.Latitude, fromPlace.Longitude},
+					DisembarkPlace:  toPlace.Name,
+					DisembarkCoords: []float64{toPlace.Latitude, toPlace.Longitude},
+					VoyageCount:     1,
+					TotalCaptives:   vy.DisembarkedCount,
+				}
+			}
+		}
+	}
+
+	var flows []RouteFlow
+	for _, f := range flowMap {
+		flows = append(flows, *f)
+	}
+	sort.Slice(flows, func(i, j int) bool {
+		return flows[i].TotalCaptives > flows[j].TotalCaptives
+	})
+
+	return flows, nil
+}
+
+// GetTimelineMetrics agrège les volumes de traite par tranches d'années
+func (s *RelateStore) GetTimelineMetrics() ([]TimelineMetric, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	type yearData struct {
+		voyages     int
+		embarked    int
+		disembarked int
+		mortSum     float64
+	}
+	yearly := make(map[int]*yearData)
+
+	for _, vy := range s.Voyages {
+		bucket := (vy.YearStart / 10) * 10 // tranches décennales
+		if bucket < 1680 {
+			bucket = 1680
+		}
+		if _, ok := yearly[bucket]; !ok {
+			yearly[bucket] = &yearData{}
+		}
+		yd := yearly[bucket]
+		yd.voyages++
+		yd.embarked += vy.EmbarkedCount
+		yd.disembarked += vy.DisembarkedCount
+		yd.mortSum += vy.MortalityRate
+	}
+
+	var metrics []TimelineMetric
+	for y, d := range yearly {
+		avgMort := 0.0
+		if d.voyages > 0 {
+			avgMort = d.mortSum / float64(d.voyages)
+		}
+		metrics = append(metrics, TimelineMetric{
+			Year:        y,
+			Voyages:     d.voyages,
+			Embarked:    d.embarked,
+			Disembarked: d.disembarked,
+			Mortality:   avgMort,
+		})
+	}
+
+	sort.Slice(metrics, func(i, j int) bool {
+		return metrics[i].Year < metrics[j].Year
+	})
+
+	return metrics, nil
+}
+
+// ExecuteGraphRAG exécute un pipeline GraphRAG complet connectant recherche sémantique et raisonnement par graphe
+func (s *RelateStore) ExecuteGraphRAG(ctx context.Context, req GraphRAGRequest) (*GraphRAGResponse, error) {
+	startTime := time.Now()
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	questionLower := strings.ToLower(req.Question)
+	neighborhood := &GraphNeighborhood{
+		Nodes: make([]GraphNode, 0),
+		Edges: make([]GraphEdge, 0),
+	}
+	seenNodes := make(map[string]bool)
+	seenEdges := make(map[string]bool)
+	reasoningPaths := make([]GraphRAGPath, 0)
+	citations := make([]string, 0)
+
+	// 1. Détection des entités pivots de la question
+	var matchedPersons []*Person
+	var matchedVessels []*Vessel
+	var matchedPlaces []*HistoricalPlace
+	var matchedArchives []*ArchiveRecord
+
+	for _, p := range s.Persons {
+		if strings.Contains(questionLower, strings.ToLower(p.CanonicalName)) || (p.AfricanName != "" && strings.Contains(questionLower, strings.ToLower(p.AfricanName))) {
+			matchedPersons = append(matchedPersons, p)
+		}
+	}
+	for _, v := range s.Vessels {
+		if strings.Contains(questionLower, strings.ToLower(v.Name)) {
+			matchedVessels = append(matchedVessels, v)
+		}
+	}
+	for _, pl := range s.HistoricalPlaces {
+		if strings.Contains(questionLower, strings.ToLower(pl.Name)) {
+			matchedPlaces = append(matchedPlaces, pl)
+		}
+	}
+
+	// 2. Recherche lexicale / sémantique sur les archives
+	tokens := tokenize(questionLower)
+	for _, ar := range s.ArchiveRecords {
+		matchCount := 0
+		contentLower := strings.ToLower(fmt.Sprintf("%s %s", ar.Title, ar.Content))
+		for _, tok := range tokens {
+			if strings.Contains(contentLower, tok) {
+				matchCount++
+			}
+		}
+		if matchCount >= 2 || (len(tokens) <= 2 && matchCount >= 1) {
+			matchedArchives = append(matchedArchives, ar)
+			if len(matchedArchives) >= 5 {
+				break
+			}
+		}
+	}
+
+	// 3. Construction du sous-graphe et des chemins de raisonnement
+	for _, p := range matchedPersons {
+		s.addNodeToGraph(neighborhood, seenNodes, GraphNode{
+			Data: GraphNodeData{
+				ID: p.ID, Label: "Person", Name: p.CanonicalName, Color: ColorPerson,
+				Details: map[string]interface{}{"role": p.Role, "origin": p.OriginEthnonym, "african_name": p.AfricanName},
+			},
+		})
+
+		for _, rel := range s.OutEdges[p.ID] {
+			targetNode := s.lookupNode(rel.TargetID)
+			if targetNode != nil {
+				s.addNodeToGraph(neighborhood, seenNodes, *targetNode)
+				s.addEdgeToGraph(neighborhood, seenEdges, GraphEdge{
+					Data: GraphEdgeData{ID: rel.ID, Source: rel.SourceID, Target: rel.TargetID, Label: rel.Type},
+				})
+				reasoningPaths = append(reasoningPaths, GraphRAGPath{
+					Source:      p.CanonicalName,
+					Relation:    rel.Type,
+					Target:      targetNode.Data.Name,
+					Explanation: fmt.Sprintf("%s est relié à %s via %s", p.CanonicalName, targetNode.Data.Name, rel.Type),
+				})
+			}
+		}
+	}
+
+	for _, v := range matchedVessels {
+		s.addNodeToGraph(neighborhood, seenNodes, GraphNode{
+			Data: GraphNodeData{
+				ID: v.ID, Label: "Vessel", Name: v.Name, Color: ColorVessel,
+				Details: map[string]interface{}{"flag": v.Flag, "rig": v.RigType, "tonnage": v.Tonnage},
+			},
+		})
+		for _, rel := range s.OutEdges[v.ID] {
+			if rel.Type == "OPERATED_VOYAGE" {
+				if vy, ok := s.Voyages[rel.TargetID]; ok {
+					s.addVoyageToNeighborhood(vy, neighborhood, seenNodes, seenEdges)
+					reasoningPaths = append(reasoningPaths, GraphRAGPath{
+						Source:      v.Name,
+						Relation:    "OPERATED_VOYAGE",
+						Target:      fmt.Sprintf("Voyage %s (%d)", vy.ID, vy.YearStart),
+						Explanation: fmt.Sprintf("%s a opéré l'expédition en %d avec %d captifs débarqués", v.Name, vy.YearStart, vy.DisembarkedCount),
+					})
+				}
+			}
+		}
+	}
+
+	for _, ar := range matchedArchives {
+		citations = append(citations, ar.ID)
+		s.addNodeToGraph(neighborhood, seenNodes, GraphNode{
+			Data: GraphNodeData{
+				ID: ar.ID, Label: "ArchiveRecord", Name: ar.Title, Color: ColorArchiveRecord,
+				Perspective: ar.Perspective,
+				Details:     map[string]interface{}{"source_db": ar.SourceDB, "date": ar.Date, "content": ar.Content},
+			},
+		})
+	}
+
+	// 4. Synthèse de la réponse GraphRAG avec recoupement des perspectives
+	var answerBuilder strings.Builder
+	perspectiveAnalysis := "Confrontation multilatérale des sources : registres officiels d'amirauté vs récits autobiographiques de première personne."
+	confidence := "HIGH"
+
+	if len(matchedPersons) > 0 {
+		p := matchedPersons[0]
+		answerBuilder.WriteString(fmt.Sprintf("D'après les archives de RelateDB [RelateDB: %s], **%s** ", p.ID, p.CanonicalName))
+		if p.AfricanName != "" {
+			answerBuilder.WriteString(fmt.Sprintf("(nom africain : *%s*, ethnonyme : %s) ", p.AfricanName, p.OriginEthnonym))
+		}
+		answerBuilder.WriteString(fmt.Sprintf("est documenté(e) avec le rôle de **%s**.", p.Role))
+		if len(reasoningPaths) > 0 {
+			answerBuilder.WriteString(fmt.Sprintf(" Le graphe de connaissances relie cet individu à : %s.", reasoningPaths[0].Target))
+		}
+	} else if len(matchedVessels) > 0 {
+		v := matchedVessels[0]
+		answerBuilder.WriteString(fmt.Sprintf("Le navire négrier **%s** battant pavillon **%s** est attesté dans la base SlaveVoyages. ", v.Name, v.Flag))
+		if len(reasoningPaths) > 0 {
+			answerBuilder.WriteString(reasoningPaths[0].Explanation + ". ")
+		}
+	} else if len(matchedArchives) > 0 {
+		ar := matchedArchives[0]
+		answerBuilder.WriteString(fmt.Sprintf("L'archive **[RelateDB: %s]** (%s) stipule : « %s »", ar.ID, ar.Title, ar.Content))
+	} else {
+		confidence = "LOW"
+		answerBuilder.WriteString("Aucune trajectoire ou correspondance directe n'a été identifiée pour cette interrogation dans le graphe RelateDB.")
+	}
+
+	return &GraphRAGResponse{
+		Question:       req.Question,
+		Answer:         answerBuilder.String(),
+		Confidence:     confidence,
+		Perspective:    perspectiveAnalysis,
+		ReasoningPaths: reasoningPaths,
+		Citations:      citations,
+		Subgraph:       neighborhood,
+		ExecutionMs:    time.Since(startTime).Milliseconds(),
+		Timestamp:      time.Now(),
+	}, nil
 }
