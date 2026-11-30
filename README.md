@@ -8,6 +8,7 @@
 [![Go 1.24+](https://img.shields.io/badge/Language-Go%201.24-00ADD8?style=for-the-badge)](https://golang.org)
 [![Google ADK](https://img.shields.io/badge/Agentic%20Engine-Google%20ADK-F59E0B?style=for-the-badge)](https://google.golang.org)
 [![LM Studio](https://img.shields.io/badge/Local%20Inference-LM%20Studio%20(Offline)-10B981?style=for-the-badge)](https://lmstudio.ai)
+[![Figma Design](https://img.shields.io/badge/Figma-Design%20Mockup-F24E1E?style=for-the-badge&logo=figma)](https://www.figma.com/design/UzGwpYiaR3ENokgleh2BsE)
 
 ---
 
@@ -140,6 +141,20 @@ Chaque `ArchiveRecord` porte un attribut `perspective` :
 | **2. Contredit (Preuve Négative)** | *"En 1792, le navire La Concorde a débarqué 450 captifs à la Barbade"* | <span style="color:#F43F5E">**CONTRADICTED**</span> | La Concorde a débarqué en 1717 à Cap-Français/Martinique et non à la Barbade en 1792. |
 | **3. Nuancé (Biais Archivistique)** | *"Entre 1820 et 1830, les registres coloniaux sous-estiment les débarquements illégaux de captifs à Cuba et au Brésil"* | <span style="color:#F59E0B">**VERIFIED**</span> | Traite clandestine post-1815 : note historiographique explicite sur la sous-évaluation des douanes. |
 | **4. Non Documenté (Anti-Hallucination)** | *"Le navire L'Atlantide a débarqué 1200 personnes à Port-Royal en 1650"* | <span style="color:#94A3B8">**UNVERIFIED**</span> | Refus strict d'inventer des faits : aucune trace dans le corpus RelateDB. |
+
+---
+
+## 🎨 Maquette Professionnelle Figma
+
+La maquette d'interface complète, interactive et pixel-perfect est consultable directement sur Figma :
+* 🔗 **Lien de la Maquette Figma :** [https://www.figma.com/design/UzGwpYiaR3ENokgleh2BsE](https://www.figma.com/design/UzGwpYiaR3ENokgleh2BsE)
+* **Éléments représentés sur le canvas Figma :**
+  * **Bandeau supérieur de souveraineté :** Statuts `OFFLINE SOVEREIGN MODE`, fichier `slavery_archives.rl` en `ReadOnly`, compteur de nœuds (7 568), relations (10 056) et latence (42 ms).
+  * **Barre d'investigation & 4 Présélections :** Saisie des assertions historiques et 4 boutons de démonstration en 1 clic.
+  * **Pipeline Multi-Agents Google ADK :** Cartes dynamiques des 3 étapes (Extraction sémantique, Traversée RelateDB, Audit strict LLM).
+  * **Carte de Verdict Archivistique :** Badge `VERIFIED`, synthèse factuelle et note historiographique sur le biais des sources coloniales.
+  * **Tableau Comparatif Diff :** Recoupement un-à-un (Navire, Départ, Débarquement, Volume, Année) avec statut `CONFORME` et citations `[RelateDB: ID]`.
+  * **Canvas Graphe Cypher 25 :** Visualisation connectée avec nœuds colorés (`Vessel`, `Voyage`, `HistoricalPlace`, `ModernCountry`, `ArchiveRecord`).
 
 ---
 
