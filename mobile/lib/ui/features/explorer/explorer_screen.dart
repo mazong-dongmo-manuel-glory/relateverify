@@ -59,11 +59,6 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
       });
     } catch (e) {
       setState(() => _isLoading = false);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Erreur chargement: $e'), backgroundColor: AppTheme.roseAccent),
-        );
-      }
     }
   }
 
@@ -71,7 +66,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppTheme.cardBg,
+      backgroundColor: AppTheme.whiteBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -89,7 +84,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                   height: 4,
                   margin: const EdgeInsets.only(bottom: 16),
                   decoration: BoxDecoration(
-                    color: Colors.white24,
+                    color: AppTheme.borderCol,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -100,30 +95,45 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: AppTheme.cyanAccent.withValues(alpha: 0.15),
+                      color: AppTheme.surfaceBg,
                       borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: AppTheme.cyanAccent.withValues(alpha: 0.3)),
+                      border: Border.all(color: AppTheme.borderCol),
                     ),
                     child: Text(
                       'ID: ${v.id}',
-                      style: const TextStyle(color: AppTheme.cyanAccent, fontWeight: FontWeight.bold, fontSize: 12),
+                      style: const TextStyle(
+                        fontFamily: 'monospace',
+                        color: AppTheme.inkSecondary,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 11,
+                      ),
                     ),
                   ),
                   Text(
                     'Année ${v.yearStart}',
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
+                    style: const TextStyle(
+                      fontFamily: 'monospace',
+                      color: AppTheme.crimsonAccent,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 15,
+                    ),
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               Text(
                 v.vesselName.isNotEmpty ? v.vesselName : 'Navire non nommé',
-                style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  fontFamily: 'serif',
+                  color: AppTheme.inkPrimary,
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 4),
               Text(
                 'Capitaine : ${v.captainName.isNotEmpty ? v.captainName : "Inconnu"} • Pavillon : ${v.nationalCarrier}',
-                style: const TextStyle(color: Colors.white60, fontSize: 13),
+                style: const TextStyle(color: AppTheme.inkSecondary, fontSize: 12),
               ),
               const Divider(color: AppTheme.borderCol, height: 24),
               _buildDetailRow('Port d\'embarquement', v.embarkationPort.isNotEmpty ? v.embarkationPort : '-'),
@@ -136,6 +146,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
               const SizedBox(height: 20),
               SizedBox(
                 width: double.infinity,
+                height: 42,
                 child: ElevatedButton.icon(
                   onPressed: () {
                     Navigator.pop(ctx);
@@ -145,13 +156,15 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                       );
                     }
                   },
-                  icon: const Icon(Icons.verified_outlined, size: 18),
-                  label: const Text('Auditer cette expédition avec GraphRAG'),
+                  icon: const Icon(Icons.verified_outlined, size: 16, color: Colors.white),
+                  label: const Text(
+                    'Auditer cette expédition avec GraphRAG',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.white),
+                  ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.amberAccent,
-                    foregroundColor: AppTheme.darkBg,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    backgroundColor: AppTheme.crimsonAccent,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                    elevation: 0,
                   ),
                 ),
               ),
@@ -169,8 +182,8 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(color: Colors.white54, fontSize: 13)),
-          Text(value, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13)),
+          Text(label, style: const TextStyle(color: AppTheme.inkSecondary, fontSize: 12)),
+          Text(value, style: const TextStyle(color: AppTheme.inkPrimary, fontWeight: FontWeight.w600, fontSize: 12)),
         ],
       ),
     );
@@ -179,182 +192,258 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Column(
+      backgroundColor: AppTheme.whiteBg,
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Base SlaveVoyages', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-            Text(
-              '$_totalCount expéditions répertoriées (RelateDB)',
-              style: const TextStyle(fontSize: 11, color: Colors.white54),
-            ),
-          ],
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh, size: 20),
-            onPressed: () => _loadVoyages(reset: true),
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          // Barre de recherche mobile
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: TextField(
-              controller: _searchController,
-              onSubmitted: (_) => _loadVoyages(reset: true),
-              decoration: InputDecoration(
-                hintText: 'Rechercher un navire, port, capitaine...',
-                prefixIcon: const Icon(Icons.search, size: 20, color: Colors.white54),
-                suffixIcon: IconButton(
-                  icon: const Icon(Icons.clear, size: 18, color: Colors.white54),
-                  onPressed: () {
-                    _searchController.clear();
-                    _loadVoyages(reset: true);
-                  },
+            // Editorial Header
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Base SlaveVoyages',
+                      style: TextStyle(
+                        fontFamily: 'serif',
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.inkPrimary,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '$_totalCount expéditions répertoriées (RelateDB)',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppTheme.inkSecondary,
+                      ),
+                    ),
+                  ],
                 ),
+                IconButton(
+                  icon: const Icon(Icons.refresh, size: 20, color: AppTheme.inkSecondary),
+                  onPressed: () => _loadVoyages(reset: true),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+
+            // Barre de recherche
+            Container(
+              height: 40,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                color: AppTheme.surfaceBg,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: AppTheme.borderCol, width: 1.0),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.search, size: 18, color: AppTheme.inkSecondary),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextField(
+                      controller: _searchController,
+                      onSubmitted: (_) => _loadVoyages(reset: true),
+                      style: const TextStyle(fontSize: 12, color: AppTheme.inkPrimary),
+                      decoration: const InputDecoration(
+                        isDense: true,
+                        contentPadding: EdgeInsets.zero,
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        fillColor: Colors.transparent,
+                        hintText: 'Rechercher un navire, port, capitaine…',
+                        hintStyle: TextStyle(color: AppTheme.inkSecondary, fontSize: 12),
+                      ),
+                    ),
+                  ),
+                  if (_searchController.text.isNotEmpty)
+                    InkWell(
+                      onTap: () {
+                        _searchController.clear();
+                        _loadVoyages(reset: true);
+                      },
+                      child: const Icon(Icons.clear, size: 16, color: AppTheme.inkSecondary),
+                    ),
+                ],
               ),
             ),
-          ),
+            const SizedBox(height: 10),
 
-          // Filtres par Pavillon (Chips horizontales défilables)
-          SizedBox(
-            height: 38,
-            child: ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              scrollDirection: Axis.horizontal,
-              itemCount: _flags.length,
-              separatorBuilder: (context, index) => const SizedBox(width: 8),
-              itemBuilder: (ctx, idx) {
-                final flag = _flags[idx];
-                final isSelected = (_selectedFlag.isEmpty && flag == 'Tous') || _selectedFlag == flag;
-                return ChoiceChip(
-                  label: Text(flag, style: TextStyle(fontSize: 11, color: isSelected ? AppTheme.darkBg : Colors.white70)),
-                  selected: isSelected,
-                  selectedColor: AppTheme.amberAccent,
-                  backgroundColor: AppTheme.cardBg,
-                  side: BorderSide(color: isSelected ? AppTheme.amberAccent : AppTheme.borderCol),
-                  onSelected: (val) {
-                    setState(() => _selectedFlag = (flag == 'Tous' ? '' : flag));
-                    _loadVoyages(reset: true);
-                  },
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 8),
+            // Filtres par Pavillon
+            SizedBox(
+              height: 28,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: _flags.length,
+                separatorBuilder: (context, index) => const SizedBox(width: 6),
+                itemBuilder: (ctx, idx) {
+                  final flag = _flags[idx];
+                  final isSelected = (_selectedFlag.isEmpty && flag == 'Tous') || _selectedFlag == flag;
 
-          // Liste des expéditions
-          Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator(color: AppTheme.amberAccent))
-                : _voyages.isEmpty
-                    ? const Center(
-                        child: Text('Aucune expédition trouvée', style: TextStyle(color: Colors.white54)),
-                      )
-                    : RefreshIndicator(
-                        onRefresh: () => _loadVoyages(reset: true),
-                        color: AppTheme.amberAccent,
-                        child: ListView.builder(
-                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 80),
-                          itemCount: _voyages.length,
-                          itemBuilder: (ctx, idx) {
-                            final v = _voyages[idx];
-                            final mort = (v.mortalityRate * 100).toStringAsFixed(1);
-                            return Card(
-                              margin: const EdgeInsets.only(bottom: 10),
-                              child: InkWell(
-                                onTap: () => _showVoyageDetails(v),
-                                borderRadius: BorderRadius.circular(14),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(14),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Text(
-                                            v.vesselName.isNotEmpty ? v.vesselName : 'Navire inconnu',
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: 15,
-                                              color: Colors.white,
-                                            ),
-                                          ),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                            decoration: BoxDecoration(
-                                              color: Colors.white10,
-                                              borderRadius: BorderRadius.circular(4),
-                                            ),
-                                            child: Text(
-                                              '${v.yearStart}',
-                                              style: const TextStyle(
-                                                fontSize: 11,
-                                                fontWeight: FontWeight.bold,
-                                                color: AppTheme.amberAccent,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 6),
-                                      Row(
-                                        children: [
-                                          const Icon(Icons.arrow_forward, size: 13, color: AppTheme.cyanAccent),
-                                          const SizedBox(width: 4),
-                                          Expanded(
-                                            child: Text(
-                                              '${v.embarkationPort.isNotEmpty ? v.embarkationPort : "?"} ➔ ${v.disembarkationPort.isNotEmpty ? v.disembarkationPort : "?"}',
-                                              style: const TextStyle(fontSize: 12, color: Colors.white70),
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 10),
-                                      Row(
-                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Text(
-                                            'Pavillon : ${v.nationalCarrier}',
-                                            style: const TextStyle(fontSize: 11, color: Colors.white54),
-                                          ),
-                                          Row(
-                                            children: [
-                                              Text(
-                                                '${v.disembarkedCount} débarqués',
-                                                style: const TextStyle(
-                                                  fontSize: 11,
-                                                  fontWeight: FontWeight.bold,
-                                                  color: AppTheme.emeraldAccent,
-                                                ),
-                                              ),
-                                              const SizedBox(width: 8),
-                                              Text(
-                                                '($mort% mort.)',
-                                                style: TextStyle(
-                                                  fontSize: 10,
-                                                  color: v.mortalityRate > 0.15 ? AppTheme.roseAccent : Colors.white38,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
+                  return InkWell(
+                    onTap: () {
+                      setState(() => _selectedFlag = (flag == 'Tous' ? '' : flag));
+                      _loadVoyages(reset: true);
+                    },
+                    borderRadius: BorderRadius.circular(20),
+                    child: Container(
+                      height: 28,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(
+                        color: isSelected ? AppTheme.crimsonAccent : AppTheme.whiteBg,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: isSelected ? AppTheme.crimsonAccent : AppTheme.borderCol,
+                          width: 1.0,
                         ),
                       ),
-          ),
-        ],
+                      alignment: Alignment.center,
+                      child: Text(
+                        flag,
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          color: isSelected ? Colors.white : AppTheme.inkSecondary,
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // Liste des expéditions
+            if (_isLoading)
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(40),
+                  child: CircularProgressIndicator(color: AppTheme.crimsonAccent),
+                ),
+              )
+            else if (_voyages.isEmpty)
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(40),
+                  child: Text('Aucune expédition trouvée', style: TextStyle(color: AppTheme.inkMuted)),
+                ),
+              )
+            else
+              ListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: _voyages.length,
+                itemBuilder: (ctx, idx) {
+                  final v = _voyages[idx];
+                  final mort = (v.mortalityRate * 100).toStringAsFixed(1);
+
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    decoration: BoxDecoration(
+                      color: AppTheme.whiteBg,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppTheme.borderCol, width: 1.0),
+                    ),
+                    child: InkWell(
+                      onTap: () => _showVoyageDetails(v),
+                      borderRadius: BorderRadius.circular(12),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  v.vesselName.isNotEmpty ? v.vesselName : 'Navire inconnu',
+                                  style: const TextStyle(
+                                    fontFamily: 'serif',
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 15,
+                                    color: AppTheme.inkPrimary,
+                                  ),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.surfaceBg,
+                                    borderRadius: BorderRadius.circular(4),
+                                    border: Border.all(color: AppTheme.borderCol),
+                                  ),
+                                  child: Text(
+                                    '${v.yearStart}',
+                                    style: const TextStyle(
+                                      fontFamily: 'monospace',
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppTheme.crimsonAccent,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Row(
+                              children: [
+                                const Icon(Icons.arrow_forward, size: 12, color: AppTheme.crimsonAccent),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    '${v.embarkationPort.isNotEmpty ? v.embarkationPort : "?"} → ${v.disembarkationPort.isNotEmpty ? v.disembarkationPort : "?"}',
+                                    style: const TextStyle(fontSize: 11, color: AppTheme.inkSecondary),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  'Pavillon : ${v.nationalCarrier}',
+                                  style: const TextStyle(fontSize: 10, color: AppTheme.inkMuted),
+                                ),
+                                Row(
+                                  children: [
+                                    Text(
+                                      '${v.disembarkedCount} débarqués',
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppTheme.inkPrimary,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      '($mort% mort.)',
+                                      style: TextStyle(
+                                        fontFamily: 'monospace',
+                                        fontSize: 10,
+                                        color: v.mortalityRate > 0.15 ? AppTheme.crimsonAccent : AppTheme.inkMuted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+          ],
+        ),
       ),
     );
   }

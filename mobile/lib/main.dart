@@ -7,13 +7,13 @@ import 'ui/theme/app_theme.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Forcer l'orientation portrait et la barre de statut transparente
+  // Forcer l'orientation portrait et la barre de statut transparente (fond blanc muséal)
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-      systemNavigationBarColor: AppTheme.surfaceBg,
-      systemNavigationBarIconBrightness: Brightness.light,
+      statusBarIconBrightness: Brightness.dark,
+      systemNavigationBarColor: AppTheme.whiteBg,
+      systemNavigationBarIconBrightness: Brightness.dark,
     ),
   );
 
