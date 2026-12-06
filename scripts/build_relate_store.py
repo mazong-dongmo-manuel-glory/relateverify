@@ -147,17 +147,37 @@ ALIAS_HINTS = {
 
 
 def main():
-    tastdb_dir = sys.argv[1] if len(sys.argv) > 1 else "mobile/assets/data/slavevoyages-2020-converti"
+    tastdb_dir = sys.argv[1] if len(sys.argv) > 1 else "desktop/assets/data/slavevoyages-2020-converti"
     out_rl = sys.argv[2] if len(sys.argv) > 2 else "data/slavery_archives.rl"
     work_dir = "data/relate_import_csv"
-    os.makedirs(work_dir, exist_ok=True)
 
     libelles_csv = os.path.join(tastdb_dir, "tastdb-exp-2020-libelles.csv")
     codes_csv = os.path.join(tastdb_dir, "tastdb-exp-2020.csv")
     dict_csv = os.path.join(tastdb_dir, "dictionnaire-variables.csv")
     ports_csv = "data/slave-voyages-ports.csv"
     african_names_csv = "data/AfricanNamesDatabase.csv"
+    if not os.path.exists(african_names_csv):
+        # The same file is kept with the archived SlaveVoyages downloads.
+        african_names_csv = "data/source_archive/slavevoyages/AfricanNamesDatabase.csv"
     codebook_json = "data/codebook_2019_sections.json"
+
+    # The two TASTDB tables are CSV conversions of the SPSS release (one with
+    # value labels, one with numeric codes). They are not kept in the
+    # repository, so say which files are expected rather than fail on open().
+    missing = [path for path in (libelles_csv, codes_csv) if not os.path.exists(path)]
+    if missing:
+        sys.exit(
+            "build_relate_store.py: missing TASTDB input file(s):\n"
+            + "".join(f"  {path}\n" for path in missing)
+            + "These are CSV conversions of the TASTDB download "
+            "(https://legacy.slavevoyages.org/voyage/downloads):\n"
+            "  tastdb-exp-2020-libelles.csv  values exported with their SPSS labels\n"
+            "  tastdb-exp-2020.csv           values exported as numeric codes\n"
+            "  dictionnaire-variables.csv    optional: variable, libelle\n"
+            "Pass their folder as the first argument, or TASTDB_DIR=... to `make build-store`.\n"
+            "The committed data/slavery_archives.rl was built from them; it does not need rebuilding to run the app."
+        )
+    os.makedirs(work_dir, exist_ok=True)
 
     # 0. Load port coordinates catalog
     port_coords_by_name = {}

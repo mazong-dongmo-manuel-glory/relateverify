@@ -22,7 +22,13 @@ APP_DB ?= ./data/slavery_archives_enriched.rl
 GEMMA4_COMMIT := b3ca0d2f076785a8f4b2219ddbd2bdb99954eae1
 GEMMA4_URL := https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/$(GEMMA4_COMMIT)/gemma-4-E2B-it.litertlm
 
-.PHONY: setup-ffi setup-model sync-assets build-macos build-linux build-windows run-macos run-linux run-windows eval test build-store mcp clean
+TASTDB_DIR ?= ./desktop/assets/data/slavevoyages-2020-converti
+
+.PHONY: demo setup-ffi setup-model sync-assets build-macos build-linux build-windows run-macos run-linux run-windows eval test build-store build-enriched mcp clean
+
+# 0. Tour the committed Relate store with the relate CLI: no build, no model
+demo:
+	./scripts/demo.sh $(APP_DB)
 
 # 1. Download official Relate v1.5.0 host FFI static library if missing
 setup-ffi:
@@ -78,9 +84,17 @@ eval: setup-ffi
 test: setup-ffi
 	CGO_ENABLED=1 CGO_LDFLAGS="$(HOST_FFI_LDFLAGS)" go test -v ./...
 
-# 8. Rebuild data/slavery_archives.rl from CSV sources via 'relate import'
+# 8. Rebuild data/slavery_archives.rl via 'relate import'. Needs the CSV
+#    conversions of the TASTDB SPSS release in TASTDB_DIR (not kept in this
+#    repository; the script lists the files it expects).
 build-store:
-	python3 scripts/build_relate_store.py ./desktop/assets/data/slavevoyages-2020-converti $(DB)
+	python3 scripts/build_relate_store.py $(TASTDB_DIR) $(DB)
+
+# 8b. Rebuild data/slavery_archives_enriched.rl from data/slavery_archives.rl
+#     and the SlaveVoyages exports archived under data/source_archive/
+build-enriched:
+	python3 scripts/archive_slavevoyages_exports.py
+	python3 scripts/enrich_slavevoyages_store.py --source $(DB) --output $(APP_DB)
 
 # 9. Optional: expose data/slavery_archives.rl via Relate's native MCP stdio for external coding agents
 mcp:

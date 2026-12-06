@@ -177,7 +177,6 @@ def main():
         "versions/tastdb-2016.csv": "https://legacy-aws.slavevoyages.org/documents/download/tastdb-2016.csv",
         "documentation/SPSS_Codebook_2019.pdf": "https://legacy-aws.slavevoyages.org/documents/download/SPSS_Codebook_2019.pdf",
         "documentation/2010-estimates-excel.xlsx": "https://legacy-aws.slavevoyages.org/documents/download/2010-estimates-excel.xlsx",
-        "documentation/2010-estimates-method.pdf": "https://legacy-aws.slavevoyages.org/documents/download/2010estimates-method.pdf",
     }
     for relative, url in supporting.items():
         path = os.path.join(ROOT, relative)

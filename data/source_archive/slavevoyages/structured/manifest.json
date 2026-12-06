@@ -74,12 +74,6 @@
       "source_url": "https://legacy-aws.slavevoyages.org/documents/download/2010-estimates-excel.xlsx",
       "bytes": 858775,
       "sha256": "4d73f41c5d48f578f5ede82a6a41e15a97b7936d17509fcc5c78f1c9e0205292"
-    },
-    {
-      "path": "documentation/2010-estimates-method.pdf",
-      "source_url": "https://legacy-aws.slavevoyages.org/documents/download/2010estimates-method.pdf",
-      "bytes": 191764,
-      "sha256": "57f28971d407314af43eeff5eb9c24cba41ce33f6e4ce7abe65adc07dee44b9b"
     }
   ],
   "join_policy": "Only explicit dataset IDs or exact recorded references create edges. Shared names are searchable mentions, not proof of shared identity.",
