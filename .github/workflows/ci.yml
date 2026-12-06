@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  engine:
+    name: Go engine, store and benchmark
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Install the relate CLI
+        run: |
+          curl -sSfL https://relatedb.ai/install.sh | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: The committed stores are valid Relate bundles
+        run: |
+          relate info -d data/slavery_archives.rl
+          relate info -d data/slavery_archives_enriched.rl
+      - name: CLI tour of the store
+        run: make demo
+      - name: Go tests against the stores
+        run: make test
+      - name: Benchmark
+        run: make eval
+
+  desktop-linux:
+    name: Desktop app (Linux)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Linux desktop toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev lld libstdc++-14-dev
+      - name: Build the Go engine library
+        run: make build-linux
+      - name: Flutter tests through the real engine and store
+        working-directory: desktop
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos
+          flutter test
+      - name: Build the application
+        working-directory: desktop
+        run: flutter build linux --release
+
+  desktop-macos:
+    name: Desktop app (macOS)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Build the Go engine library
+        run: make build-macos
+      - name: Flutter tests through the real engine and store
+        working-directory: desktop
+        run: |
+          flutter pub get
+          flutter test
+      - name: Build the application
+        working-directory: desktop
+        run: flutter build macos --debug
