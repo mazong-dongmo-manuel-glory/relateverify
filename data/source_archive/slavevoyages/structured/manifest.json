@@ -1,0 +1,107 @@
+{
+  "created_from": "official SlaveVoyages table exports",
+  "archive_access_date": "2026-12-05",
+  "site_state_observations": {
+    "african_origins_rows_displayed_online": 75237,
+    "african_origins_full_current_export_saved": false,
+    "note": "The current African Origins table did not expose a complete export during collection; the local 67,460-row file is an earlier official download."
+  },
+  "files": [
+    {
+      "path": "trans-atlantic-current-export.csv",
+      "dataset": "trans-atlantic",
+      "rows": 36340,
+      "columns": 46,
+      "sha256": "3242ef7cd930381ff298f774e7ca7535e2ebf18ce4a481b85ea803bac2e67b67"
+    },
+    {
+      "path": "intra-american-current-export.csv",
+      "dataset": "intra-american",
+      "rows": 37777,
+      "columns": 46,
+      "sha256": "63b44614439994be771a4b1f9a9ed68c4ab5f9c01fc48f6cc3304a4ba5bd50a3"
+    }
+  ],
+  "archived_supporting_files": [
+    {
+      "path": "AfricanNamesDatabase.csv",
+      "source_url": "https://legacy-aws.slavevoyages.org/documents/download/AfricanNamesDatabase.csv",
+      "bytes": 6817601,
+      "sha256": "2c85f6db88fe09b076893bcd6b1cdf512019989d81d934dc71492f96c2a6d60a",
+      "columns": 12,
+      "rows": 67460
+    },
+    {
+      "path": "tastdb-exp-2019.csv",
+      "source_url": "https://legacy-aws.slavevoyages.org/documents/download/tastdb-exp-2019.csv",
+      "bytes": 22182700,
+      "sha256": "3fbad142356e30a4662c7f455321d19b70d79770cfa0397278894bb9ae36096f",
+      "columns": 276,
+      "rows": 36108
+    },
+    {
+      "path": "I-Am1.0.csv",
+      "source_url": "https://legacy-aws.slavevoyages.org/documents/download/I-Am1.0.csv",
+      "bytes": 5726508,
+      "sha256": "d9a4ebf7d2e0082948682ffba1ea9db315216401dcef9444bc491337fc30b47d",
+      "columns": 169,
+      "rows": 11521
+    },
+    {
+      "path": "versions/tastdb-2010.csv",
+      "source_url": "https://legacy-aws.slavevoyages.org/documents/download/tastdb-2010.csv",
+      "bytes": 12710767,
+      "sha256": "1bd501a2bd4b0c71f6525fe5bb0d38e8cc915e61263c007f18a42c1c9e43a4de",
+      "columns": 98,
+      "rows": 34941
+    },
+    {
+      "path": "versions/tastdb-2016.csv",
+      "source_url": "https://legacy-aws.slavevoyages.org/documents/download/tastdb-2016.csv",
+      "bytes": 12572874,
+      "sha256": "56aa60dd4eadff85fbdaa900e349febb47f4e07a8e5714830f9de8d9399b14e3",
+      "columns": 98,
+      "rows": 35938
+    },
+    {
+      "path": "documentation/SPSS_Codebook_2019.pdf",
+      "source_url": "https://legacy-aws.slavevoyages.org/documents/download/SPSS_Codebook_2019.pdf",
+      "bytes": 1324389,
+      "sha256": "5afbe24679867198b0811412230636a4819f871631dfbbd26bdd83486279818f"
+    },
+    {
+      "path": "documentation/2010-estimates-excel.xlsx",
+      "source_url": "https://legacy-aws.slavevoyages.org/documents/download/2010-estimates-excel.xlsx",
+      "bytes": 858775,
+      "sha256": "4d73f41c5d48f578f5ede82a6a41e15a97b7936d17509fcc5c78f1c9e0205292"
+    },
+    {
+      "path": "documentation/2010-estimates-method.pdf",
+      "source_url": "https://legacy-aws.slavevoyages.org/documents/download/2010estimates-method.pdf",
+      "bytes": 191764,
+      "sha256": "57f28971d407314af43eeff5eb9c24cba41ce33f6e4ce7abe65adc07dee44b9b"
+    }
+  ],
+  "join_policy": "Only explicit dataset IDs or exact recorded references create edges. Shared names are searchable mentions, not proof of shared identity.",
+  "counts": {
+    "trans-atlantic_voyages": 36340,
+    "voyage_nodes": 74117,
+    "mention_edges": 415553,
+    "source_and_attribution_edges": 314529,
+    "intra-american_voyages": 37777,
+    "african_origins_voyage_links": 67459,
+    "african_origins_people": 67460,
+    "unresolved_african_origins_voyage_links": 613
+  },
+  "application_bundle": {
+    "node_files": 210,
+    "edge_files": 200,
+    "nodes": 209304,
+    "edges": 999918,
+    "archive_nodes_expected": 209304,
+    "archive_edges_expected": 797541,
+    "output": "slavery_archives_enriched.rl",
+    "base_database_unchanged": true,
+    "relate_info": "layout: .rl bundle\nsuperblock version: 1\ncodec: parquet\nformat version: 5\ncheckpoint LSN: 427\ncommit timestamp: 428\ntotal bytes: 79036416\nwal segments past checkpoint: 1\nnodes (at checkpoint LSN 427): 396165\nrelationships (at checkpoint LSN 427): 1931183\nindexes: 27\n  archive_node_fts: :ArchiveNode(name,kind,dataset,recordId)\n  archive_node_id: :ArchiveNode(id)\n  captain_fts: :Captain(name)\n  import_ArchiveSource_sourceId: :ArchiveSource(sourceId)\n  import_BroadRegion_broadRegionId: :BroadRegion(broadRegionId)\n  import_Captain_captainId: :Captain(captainId)\n  import_Nation_nationId: :Nation(nationId)\n  import_Outcome_outcomeId: :Outcome(outcomeId)\n  import_Owner_ownerId: :Owner(ownerId)\n  import_Person_personId: :Person(personId)\n  import_Place_placeId: :Place(placeId)\n  import_Region_regionId: :Region(regionId)\n  import_Resistance_resistanceId: :Resistance(resistanceId)\n  import_Variable_varId: :Variable(varId)\n  import_Vessel_vesselId: :Vessel(vesselId)\n  import_Voyage_voyageId: :Voyage(voyageId)\n  owner_fts: :Owner(name)\n  person_fts: :Person(name,aliases,ethnonym,summaryText)\n  person_role_idx: :Person(role)\n  place_fts: :Place(name,aliases)\n  place_loc_idx: :Place(location)\n  source_fts: :ArchiveSource(citation,title,content)\n  variable_fts: :Variable(code,label)\n  vessel_fts: :Vessel(name,flag,rig)\n  voyage_fts: :Voyage(summaryText,SHIPNAME,CAPTAINA,MJBYPTIMP,MJSLPTIMP,FATE,RESISTANCE)\n  voyage_yearam_idx: :Voyage(YEARAM)\n  voyage_yeardep_idx: :Voyage(YEARDEP)\nconstraints: 0\n"
+  }
+}

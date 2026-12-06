@@ -1,19 +1,35 @@
-# Binaires
+# Compiled host shared libraries (.dylib, .so, .dll) & static FFI archives
 bin/
 *.exe
+*.dll
+*.dylib
+*.so
 *.test
 *.out
+third_party/relate-ffi/
 
-# Fichiers temporaires & OS
+# Pre-staged LiteRT-LM model weights (auto-installed via flutter_edge_ai catalog if absent)
+data/models/
+
+# Temporary & OS files
 .DS_Store
 .idea/
 .vscode/
+data/relate_import_csv/
+*.compact.rl
 
-# Flutter & Mobile
-mobile/build/
-mobile/.dart_tool/
-mobile/android/.gradle/
-mobile/android/local.properties
+# Flutter Desktop build caches
+desktop/build/
+desktop/.dart_tool/
+desktop/macos/Pods/
+desktop/macos/Flutter/ephemeral/
+desktop/linux/flutter/ephemeral/
+desktop/windows/flutter/ephemeral/
+desktop/assets/data/slavery_archives.rl
+desktop/assets/data/slavevoyages-2020-converti/
 
-# Conserver explicitement le fichier persistant .rl (exigence Devpost < 100 Mo)
+# Heavy raw CSV inputs (compiled into data/slavery_archives.rl)
+data/AfricanNamesDatabase.csv
+
+# Explicitly commit the persistent Relate (.rl) store (27.03 MB < 100 MB Devpost requirement)
 !data/slavery_archives.rl

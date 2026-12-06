@@ -1,0 +1,133 @@
+[
+  {
+    "id": "cb_intro",
+    "title": "Codebook SlaveVoyages 2019 — Introduction & Types de Variables",
+    "category": "Introduction",
+    "pages": [
+      3,
+      4
+    ],
+    "content": "1\nINTRODUCTION\nThe Trans-Atlantic and Intra-American Slave Trade Databases contain three types of variables: 1)\ntechnical variables; 2) data variables; and 3) imputed variables. Technical variables assign a unique\nidentification number to each trans-Atlantic slaving voyage (the basic unit of analysis), keep track of\nchanges since publication of the database on CD-ROM in 1999, and provide voyage groupings used for\npurposes of computing two key imputed variables, the total number of slaves embarked (SLAXIMP) and\ndisembarked (SLAMIMP). Data variables comprise those variables whose values come directly from\nhistorical records. Imputed variables either are computed from data variables (such as slave mortality\nrates) or infer data not found in existing documentation on the basis of patterns observed in data\nvariables (such as embarkations on slave voyages on ships of similar tonnage and rigging in the same\nperiod of time). Assumptions made in imputing variables are explained at some length in the introduction\nto The Trans-Atlantic Slave Trade: A Database on CD-ROM, eds. David Eltis, Stephen D. Behrendt,\nDavid Richardson, and Herbert S. Klein (Cambridge, 1999), and in David Eltis, “Construction of the Trans-\nAtlantic Slave Trade Database: Sources and Methods” (2010), in the section “Understanding the\nDatabase” on the Voyages website.\nThe SPSS format of each variable is specified just below its label. F stands for standard numeric format,\nA for an alphanumeric or string variable, and DATE for dates entered as yyyy-mm-dd. The number\nfollowing a letter indicates its width or the number of characters allowed for entering data. Numbers are\nintegers except for ratios and percentages. Their print and write format is usually F8.5, indicating a width\nof 8 characters of which 5 follow the decimal point.\n2\n1. TECHNICAL VARIABLES\nVOYAGEID Voyage identification number\nFormat: F6\nEVGREEN Voyage in 1999 CD-ROM\nFormat: F1\nEVGREEN\nValue Label\n1 yes\nXMIMPFLAG Voyage groupings for estimating imputed slaves\nFormat: F3\nXMIMPFLAG\nValue Label\n1 Spanish, pre-1626\n2 Spanish, 1626-41\n3 French, pre-1716\n4 Pernambuco, pre-1701\n5 Pernambuco, 1701-1800\n6 Pernambuco, post-1800\n7 Dutch, pre-1650\n8…"
+  },
+  {
+    "id": "cb_tech",
+    "title": "Codebook 2019 — Variables Techniques (VOYAGEID, GROUPING)",
+    "category": "Technical Variables",
+    "pages": [
+      4,
+      5
+    ],
+    "content": "2\n1. TECHNICAL VARIABLES\nVOYAGEID Voyage identification number\nFormat: F6\nEVGREEN Voyage in 1999 CD-ROM\nFormat: F1\nEVGREEN\nValue Label\n1 yes\nXMIMPFLAG Voyage groupings for estimating imputed slaves\nFormat: F3\nXMIMPFLAG\nValue Label\n1 Spanish, pre-1626\n2 Spanish, 1626-41\n3 French, pre-1716\n4 Pernambuco, pre-1701\n5 Pernambuco, 1701-1800\n6 Pernambuco, post-1800\n7 Dutch, pre-1650\n8 Dutch, 1650-73\n9 Dutch, 1674-1730\n10 Dutch, post-1730\n11 Bahia, pre-1751\n14 Bahia 1801-25\n15 Bahia, post-1825\n16 Spanish, 1642-62\n17 Brig, pre-1751\n18 Brig, 1776-1800\n19 Brig, 1801-25\n20 Brig, 1826-50\n21 Brig, post-1850\n22 Schooner, pre-1776\n23 Schooner, 1776-1800\n24 Schooner, 1801-25\n25 Schooner, 1826-50\n26 Schooner, 1851-66\n27 Curveta, pre-1751\n28 Curveta, 1751-75\n29 Curveta, 1776-1800\n30 Curveta, post-1800\n31 Ship, pre-1726\n32 Ship, 1726-50\n33 Ship, 1751-75\nXMIMPFLAG\nValue Label\n34 Ship, 1776-1800\n35 Ship, 1801-25\n36 Ship, 1826-1850\n37 Ship, post-1850\n38 Schooner-brig\n39 Smack\n40 Patacho\n41 Brigantine, pre-1776\n42 Brigantine, 1776-1800\n43 Brigantine, 1801-25\n44 Brigantine, 1825-50\n45 Brigantine, post-1850\n46 Barque, pre-1826\n47 Barque, 1826-50\n48 Barque, 1851-75\n49 Polacca\n50 Pilot\n51 Sumaca, pre-1751\n52 Sumaca, 1751-76\n53 Sumaca, 1776-1800\n54 Sumaca, 1800-25\n55 Sumaca, 1826-66\n56 Felucca\n57 Barqua\n58 Navio Mercante\n59 Chalupa\n60 Galera, pre-1751\n61 Galera, 1751-76\n62 Galera, 1776-1800\n63 Galera, 1801-25\n64 Galera, post-1850\n3\nXMIMPFLAG\nValue Label\n65 Sloop, pre-1751\n66 Sloop, 1751-76\n67 Sloop, 1776-1800\n68 Sloop, post-1800\n69 Steamer\n70 Fregata, pre-1726\n71 Fregata, 1726-75\n73 Fluit\n74 Snow, pre-1726\n75 Snow, 1726-50\n76 Snow, 1751-75\n77 Snow, 1776-1800\n78 Snow, post-1800\n79 Bergantine, pre-1776\n80 Bergantine, 1776-1800\n81 Bergantine, 1801-25\n82 Bergantine, 1826-75\n83 Penque\n84 Charrua\n85 Fregata, post-1800\n86 Balandra\n87 Paquete\n88 Iate, pre-1826\n89 Iate, post-1825\n90 Galeta, pre-1826\n91 Galeta, 1826-50\n92 Galeta, 1851-75\n93 Small craft\n94 Buque, pre-1726\n95 Buque, 1726-1825\n97 Fregata, 1776-1800\n98 Brig, 1751-75\n99 North America, pre-1851\n101 Senegambia, pre-1701\n102 Senegambia, 1701-1800\n103 Senegambia, post-1800\n104 Sierra Leone, pre-1701\n105 Sierra Leone, 1701-1800\n106 Sierra Le…"
+  },
+  {
+    "id": "cb_ship",
+    "title": "Codebook 2019 — Navire, Pavillon & Armateurs (SHIPNAME, NATINIMP, RIG, TONMOD, OWNERA)",
+    "category": "Ship, Nation, Owners",
+    "pages": [
+      6,
+      7,
+      8
+    ],
+    "content": "4\n2. DATA VARIABLES\nA. Ship, Nation, Owners\nSHIPNAME Name of vessel\nFormat: A60\nNATIONAL Country in which ship registered\nFormat: F2\nThe variable name “FLAG” is used instead of “NATIONAL” on the Voyages website.\nNATIONAL\nValue Label\n1 Spain\n2 Uruguay\n4 Portugal\n5 Brazil\n7 Great Britain\n8 Netherlands\n9 U.S.A.\n10 France\n11 Denmark\n12 Hanse Towns, Brandenburg\nNATIONAL\nValue Label\n13 Sweden\n14 Norway\n16 Argentina\n17 Russia\n18 Sardinia\n19 Mexico\n24 Genoa\n25 Duchy of Courland\n26 Prussia\n27 Bremen\nTONNAGE Tonnage of vessel\nFormat: F4\nTONTYPE Definition of ton used in tonnage\nFormat: F2\nTONTYPE\nValue Label\n1 Portuguese\n2 Brazilian\n3 Spanish\n4 French\n5 U.S.A.\n7 Dutch\n8 Hanse Towns, Brandenburg\n11 Russian\n12 Danish\nTONTYPE\nValue Label\n13 English 1\n14 English 2\n15 English 3\n17 English 4\n19 Norwegian\n20 Mexican\n21 English RAC\n22 English pre-1775\n5\nRIG Rig of vessel\nFormat: F2\nRIG\nValue Label\n1 Brig\n2 Schooner\n3 Curveta\n4 Ship\n5 Schooner-brig\n6 Smack\n7 Patacho\n8 Brigantine\n9 Barque\n10 Polacca schooner\n11 Pailebot\n12 Pilot boat\n13 Sumaca\n14 Yacht\n15 Felucca\n16 Galliot\n17 Cutter\n18 Pinnace\n19 Launch\n20 Barqua\n21 Navio mercante\n22 Charrua de Guerra\n23 Chalupa\n24 Pollaca\n25 Galera\n26 Vessel\n27 Sloop\n28 Steamer\n29 Whaler\n30 Fregat\n31 Barque (Dutch)\n32 Fluit\n33 Brik\n34 Hoeker\n35 Snauw\n36 Yaght\n37 Pinas\n38 Galjoot\n39 Hekboot\n40 Bergantim\n41 Penque\n42 Não\nRIG\nValue Label\n43 Corsario\n44 Charrua\n45 Fregata\n46 Charrauinha\n47 Balandra\n48 Paquete\n49 Hyate (iate)\n50 Berlin\n51 Galeta\n52 Lugger\n53 Ketch\n54 Billd\n55 Boat\n56 Shallop (a) Shalp\n57 Pink\n58 Hay\n59 Dogger\n60 Buque\n61 Laud\n62 Brigue-escuna\n63 Fragatihna\n64 Nau-Caravela\n65 Lancha\n66 Talaveira\n67 Batelão\n70 Caravela\n71 Galeão\n75 Faluxo\n76 Xixorro\n77 Vasca\n80 Pangaio\n81 Palla\n82 Barca\n83 Escaller\n84 Filibote\n85 Urca\n86 Pinnace\n87 Columpo\n88 Periagua (a) Petty augre\n89 Broad sterne\n90 Guardacosta\n91 Guairo\n6\nRIG\nValue Label\n92 Barqentine\nGUNS Guns mounted\nFormat: F2\nYRCONS Year of vessel’s construction\nFormat: F4\nPLACCONS Place where vessel constructed\nFormat: F5\nSee appendix of geographical codes for values\nCONSTREG Region where vessel constructed\nFormat: F5\nSee appendix of geographical codes for values\nYRREG Year of vessel’s regis…"
+  },
+  {
+    "id": "cb_outcome",
+    "title": "Codebook 2019 — Issue du Voyage & Résistance (FATE, FATE2, FATE4, RESISTANCE)",
+    "category": "Voyage Outcome & Resistance",
+    "pages": [
+      9,
+      10,
+      11,
+      12,
+      13,
+      14
+    ],
+    "content": "7\nOWNERH Eighth owner of venture\nFormat: A40\nOWNERI Ninth owner of venture\nFormat: A40\nOWNERJ Tenth owner of venture\nFormat: A40\nOWNERK Eleventh owner of venture\nFormat: A40\nOWNERL Twelfth owner of venture\nFormat: A40\nOWNERM Thirteenth owner of venture\nFormat: A40\nOWNERN Fourteenth owner of venture\nFormat: A40\nOWNERO Fifteenth owner of venture\nFormat: A40\nOWNERP Sixteenth owner of venture\nFormat: A40\nB. Voyage Outcome\nFATE Particular outcome of voyage\nFormat: F3\nFATE 1\nValue Label\n1 Voyage completed as intended\n2 Shipwrecked or destroyed, before slaves embarked\n3 Shipwrecked or destroyed, after embarkation of slaves or during slaving\n4 Shipwrecked or destroyed, after disembarkation\n5 Shipwrecked or destroyed - unspecified\n6 Captured by pirates or privateers - before slaves embarked\n7 Captured by pirates or privateers - after embarkation of slaves\n8 Captured by pirates or privateers - after disembarkation\n9 Captured by pirates or privateers - unspecified\n10 Captured by British - before slaves embarked\n11 Captured by British - after embarkation of slaves\n12 Captured by British - after disembarkation\n13 Captured by British - unspecified\n8\nFATE 1\nValue Label\n14 Captured by Spanish - before slaves embarked\n15 Captured by Spanish - after embarkation of slaves\n16 Captured by Spanish - after disembarkation\n17 Captured by Spanish - unspecified\n18 Captured by Dutch - before slaves embarked\n19 Captured by Dutch - after embarkation of slaves\n20 Captured by Dutch - after disembarkation\n21 Captured by Dutch - unspecified\n22 Captured by Portuguese - before slaves embarked\n23 Captured by Portuguese - after embarkation of slaves\n24 Captured by Portuguese - Americas after disembarkation\n25 Captured by Portuguese - unspecified\n26 Captured - unspecified\n27 Condemned - before slaves embarked\n28 Condemned - after embarkation of slaves\n29 Condemned - Americas after disembarkation\n30 Condemned - unspecified\n31 Captured by the Barbary Powers before embarking slaves\n39 Destroyed - unspecified\n40 Sold\n41 Left coast with trading cargo intact\n42 Taken by Africans\n43 Captured by Cie du Senegal\n44 Abandoned and/or sold off Africa\n45 Captured unspecified before slaves embarked\n46 Captured u…"
+  },
+  {
+    "id": "cb_itinerary",
+    "title": "Codebook 2019 — Itinéraire & Ports (PTDEPIMP, MJBYPTIMP, MJSLPTIMP, MAJBYIMP, MJSELIMP)",
+    "category": "Voyage Itinerary",
+    "pages": [
+      15,
+      16
+    ],
+    "content": "13\nRESISTANCE\nValue Label\n4 “Cut-off” (meaning unclear)\n5 Three of more slaves jumping overboard, missing, or escaped\n6 Insurrection planned, but thwarted\nC. Voyage Itinerary\nSee appendix of geographical codes for values\nPORTDEP Port of departure\nFormat: F5\nEMBPORT First intended port of embarkation\nFormat: F5\nEMBPORT2 Second intended port of embarkation\nFormat: F5\nEMBREG First intended region of purchase of slaves\nFormat: F5\nEMBREG2 Second intended region of purchase of slaves\nFormat: F5\nARRPORT First intended port of disembarkation\nFormat: F5\nARRPORT2 Second intended port of disembarkation\nFormat: F5\nREGARR First intended region of slave landing\nFormat: F5\nREGARR2 Second intended region of slave landing\nFormat: F5\nNPPRETRA Number of ports of call prior to buying slaves\nFormat: F3\nPLAC1TRA First place of slave purchase\nFormat: F5\nPLAC2TRA Second place of slave purchase\nFormat: F5\nPLAC3TRA Third place of slave purchase\nFormat: F5\n14\nREGEM1 First region of embarkation of slaves\nFormat: F5\nREGEM2 Second region of embarkation of slaves\nFormat: F5\nREGEM3 Third region of embarkation of slaves\nFormat: F5\nNPAFTTRA Port of call before Atlantic crossing\nFormat: F3\nNPPRIOR Number of ports of call in Americas prior to slave of slaves\nFormat: F1\nSLA1PORT First place of slave landing\nFormat: F5\nADPSALE1 Second place of slave landing\nFormat: F5\nADPSALE2 Third place of slave landing\nFormat: F5\nREGDIS1 First region of slave landing\nFormat: F5\nREGDIS2 Second region of slave landing\nFormat: F5\nREGDIS3 Third region of slave landing\nFormat: F5\nPORTRET Place at which voyage ended\nFormat: F5\nRETRNREG Region of return\nFormat: F5\nRETRNREG1 Broad region of return\nFormat: F5\nDEPTREGIMP Derived region where voyage began\nFormat: F5\nDEPTREGIMP1 Derived broad region where voyage began\nFormat: F5\nMAJBUYPT Principal place of slave purchase\nFormat: F5"
+  },
+  {
+    "id": "cb_dates",
+    "title": "Codebook 2019 — Dates & Durée de Traversée (YEARDEP, YEARAM, VOY1IMP, VOY2IMP)",
+    "category": "Voyage Dates",
+    "pages": [
+      17,
+      18
+    ],
+    "content": "15\nMAJSELPT Principal port of slave disembarkation\nFormat: F5\nD. Voyage Dates\nDATEDEPA Day that voyage began\nFormat: F2\nDATEDEPB Month that voyage began\nFormat: F2\nDATEDEPC Year that voyage began\nFormat: F4\nD1SLATRA Day that slave purchase began\nFormat: F2\nD1SLATRB Month that slave purchase began\nFormat: F2\nD1SLATRC Year that slave purchase began\nFormat: F4\nDLSLATRA Day that vessel left last slaving port\nFormat: F2\nDLSLATRB Month that vessel left last slaving port\nFormat: F2\nDLSLATRC Year that vessel left last slaving port\nFormat: F4\nDATARR32 Day of first disembarkation of slaves\nFormat: F2\nDATARR33 Month of first disembarkation of slaves\nFormat: F2\nDATARR34 Year of first disembarkation of slaves\nFormat: F4\nDATARR36 Day of arrival at second place of landing\nFormat: F2\nDATARR37 Month of arrival at second place of landing\nFormat: F2\nDATARR38 Year of arrival at second place of landing\nFormat: F4\n16\nDATARR39 Day of third disembarkation of slaves\nFormat: F2\nDATARR40 Month of third disembarkation of slaves\nFormat: F2\nDATARR41 Year of third disembarkation of slaves\nFormat: F4\nDDEPAM Day of departure from last place of landing\nFormat: F2\nDDEPAMB Month of departure from last place of landing\nFormat: F2\nDDEPAMC Year of departure from last place of landing\nFormat: F4\nDATARR43 Day on which voyage completed\nFormat: F2\nDATARR44 Month in which voyage completed\nFormat: F2\nDATARR45 Year in which voyage completed\nFormat: F4\nDATE_DEP Date that voyage began\nFormat: Date10\nDATE_BUY Date that slave purchase began\nFormat: Date10\nDATE_LEFTAFR Date that vessel left last slaving port\nFormat: Date10\nDATE_LAND1 Date that slaves landed at first place\nFormat: Date10\nDATE_LAND2 Date that slaves landed at second place\nFormat: Date10\nDATE_LAND3 Date that slaves landed at third place\nFormat: Date10\nDATE_DEPAM Date ship left on return voyage\nFormat: Date10\nDATE_END Date when voyage completed\nFormat: Date10"
+  },
+  {
+    "id": "cb_crew",
+    "title": "Codebook 2019 — Capitaine & Équipage (CAPTAINA, CREW1, CREWDIED)",
+    "category": "Captain and Crew",
+    "pages": [
+      19
+    ],
+    "content": "17\nVOYAGE Length of Middle Passage in days\nFormat: F3\nYEAR5 5-year period in which voyage occurred\nFormat: F3\nYEAR10 Decade in which voyage occurred\nFormat: F3\nYEAR25 Quarter-century in which voyage occurred\nFormat: F3\nYEAR100 Century in which voyage occurred\nFormat: F4\nVOY1IMP Voyage length from home port to disembarkation (days)\nFormat: F5\nVOY2IMP Voyage length from leaving Africa to disembarkation (days)\nFormat: F5\nE. Captain and Crew\nCAPTAINA First captain’s name\nFormat: A60\nCAPTAINB Second captain’s name\nFormat: A40\nCAPTAINC Third captain’s name\nFormat: A40\nCREW1 Crew at voyage outset\nFormat: F3\nCREW2 Crew at departure from last port of slave purchase\nFormat: F3\nCREW3 Crew at first landing of slaves\nFormat: F2\nCREW4 Crew when return voyage began\nFormat: F2\nCREW5 Crew at end of voyage\nFormat: F2\nCREW Number of crew unspecified\nFormat: F3"
+  },
+  {
+    "id": "cb_slaves_num",
+    "title": "Codebook 2019 — Effectifs de Captifs & Mortalité (SLAXIMP, SLAMIMP, VYMRTRAT)",
+    "category": "Slaves Numbers & Mortality",
+    "pages": [
+      20,
+      21
+    ],
+    "content": "18\nSAILD1 Crew died before first place of trade in Africa\nFormat: F2\nSAILD2 Crew died while ship was on Africa coast\nFormat: F2\nSAILD3 Crew died during Middle Passage\nFormat: F2\nSAILD4 Crew died in the Americas\nFormat: F2\nSAILD5 Crew died on return voyage\nFormat: F2\nCREWDIED Crew died during complete voyage\nFormat: F3\nNDESERT Total number of crew deserted\nFormat: F2\nF. Slaves (numbers)\nSLINTEND Slaves intended from first port of purchase\nFormat: F4\nSLINTEN2 Slaves intended from second port of purchase\nFormat: F4\nNCAR13 Slaves carried from first port of purchase\nFormat: F4\nNCAR15 Slaves carried from second port of purchase\nFormat: F4\nNCAR17 Slaves carried from third port of purchase\nFormat: F4\nTSLAVESP Total slaves purchased\nFormat: F4\nTSLAVESD Total slaves on board at departure from last slaving port\nFormat: F4\nSLAARRIV Total slaves arrived at first port of disembarkation\nFormat: F4\n19\nSLAS32 Slaves disembarked at first place\nFormat: F4\nSLAS36 Slaves disembarked at second place\nFormat: F4\nSLAS39 Slaves disembarked at third place\nFormat: F4\nG. Slaves (characteristics)\nData variables on age and gender are based on the terminology in documents that describe the\ncomposition of slave cargoes. “Adults” and “Children” mean that gender was unspecified, and\n“Males” and “Females” that age was unspecified.\nMEN1 Men embarked at first port of purchase\nFormat: F3\nWOMEN1 Women embarked at first port of purchase\nFormat: F3\nBOY1 Boys embarked at first port of purchase\nFormat: F3\nGIRL1 Girls embarked at first port of purchase\nFormat: F3\nADULT1 Adults embarked at first port of purchase\nFormat: F3\nCHILD1 Children embarked at first port of purchase\nFormat: F3\nINFANT1 Infants embarked at first port of purchase\nFormat: F3\nMALE1 Males embarked at first port of purchase\nFormat: F3\nFEMALE1 Females embarked at first port of purchase\nFormat: F3\nMEN2 Men who died on Middle Passage\nFormat: F3\nWOMEN2 Women who died on Middle Passage\nFormat: F3"
+  },
+  {
+    "id": "cb_slaves_char",
+    "title": "Codebook 2019 — Caractéristiques Démographiques (Hommes, Femmes, Enfants, Âges)",
+    "category": "Slaves Characteristics",
+    "pages": [
+      21,
+      22,
+      23,
+      24,
+      25,
+      26
+    ],
+    "content": "19\nSLAS32 Slaves disembarked at first place\nFormat: F4\nSLAS36 Slaves disembarked at second place\nFormat: F4\nSLAS39 Slaves disembarked at third place\nFormat: F4\nG. Slaves (characteristics)\nData variables on age and gender are based on the terminology in documents that describe the\ncomposition of slave cargoes. “Adults” and “Children” mean that gender was unspecified, and\n“Males” and “Females” that age was unspecified.\nMEN1 Men embarked at first port of purchase\nFormat: F3\nWOMEN1 Women embarked at first port of purchase\nFormat: F3\nBOY1 Boys embarked at first port of purchase\nFormat: F3\nGIRL1 Girls embarked at first port of purchase\nFormat: F3\nADULT1 Adults embarked at first port of purchase\nFormat: F3\nCHILD1 Children embarked at first port of purchase\nFormat: F3\nINFANT1 Infants embarked at first port of purchase\nFormat: F3\nMALE1 Males embarked at first port of purchase\nFormat: F3\nFEMALE1 Females embarked at first port of purchase\nFormat: F3\nMEN2 Men who died on Middle Passage\nFormat: F3\nWOMEN2 Women who died on Middle Passage\nFormat: F3\n20\nBOY2 Boys who died on Middle Passage\nFormat: F3\nGIRL2 Girls who died on Middle Passage\nFormat: F3\nADULT2 Adults who died on Middle Passage\nFormat: F3\nCHILD2 Children who died on Middle Passage\nFormat: F3\nMALE2 Males who died on Middle Passage\nFormat: F3\nFEMALE2 Females who died on Middle Passage\nFormat: F3\nMEN3 Men disembarked at first place of landing\nFormat: F3\nWOMEN3 Women disembarked at first place of landing\nFormat: F3\nBOY3 Boys disembarked at first place of landing\nFormat: F3\nGIRL3 Girls disembarked at first place of landing\nFormat: F3\nADULT3 Adults disembarked at first place of landing\nFormat: F3\nCHILD3 Children disembarked at first place of landing\nFormat: F3\nINFANT3 Infants disembarked at first place of landing\nFormat: F3\nMALE3 Males disembarked at first place of landing\nFormat: F3\nFEMALE3 Females disembarked at first place of landing\nFormat: F3\nMEN4 Men embarked at second port of purchase\nFormat: F3\nWOMEN4 Women embarked at second port of purchase\nFormat: F3\n21\nBOY4 Boys embarked at second port of purchase\nFormat: F3\nGIRL4 Girl embarked at second port of purchase\nFormat: F3\nADULT4 Adults embarked at second port of p…"
+  },
+  {
+    "id": "cb_sources",
+    "title": "Codebook 2019 — Sources Archivistiques (SOURCEA–SOURCER, FO84, Mettas, Amirautés)",
+    "category": "Archival Sources",
+    "pages": [
+      27,
+      28
+    ],
+    "content": "25\nMALRAT7 Male ratio at departure or arrival\nFormat: F8.5\nTSLMTIMP Derived number of slaves embarked for mortality calculation\nFormat: F4\nVYMRTIMP Derived slave deaths during Middle Passage\nFormat: F4\nVYMRTRAT Slave mortality rate (slave deaths / slaves embarked)\nFormat: F8.5\nJAMCASPR Average price of slaves standardized on sterling cash price of prime slaves sold in\nJamaica\nFormat: F8.2\nH. Sources\nSOURCEA First source of information\nFormat: A60\nSOURCEB Second source of information\nFormat: A50\nSOURCEC Third source of information\nFormat: A50\nSOURCED Fourth source of information\nFormat: A50\nSOURCEE Fifth source of information\nFormat: A50\nSOURCEF Sixth source of information\nFormat: A50\nSOURCEG Seventh source of information\nFormat: A50\nSOURCEH Eighth source of information\nFormat: A50\nSOURCEI Ninth source of information\nFormat: A50\nSOURCEJ Tenth source of information\nFormat: A50\nSOURCEK Eleventh source of information\nFormat: A50\nSOURCEL Twelfth source of information\nFormat: A40\n26\nSOURCEM Thirteenth source of information\nFormat: A40\nSOURCEN Fourteenth source of information\nFormat: A40\nSOURCEO Fifteenth source of information\nFormat: A40\nSOURCEP Sixteenth source of information\nFormat: A40\nSOURCEQ Seventeenth source of information\nFormat: A40\nSOURCER Eighteenth source of information\nFormat: A40"
+  },
+  {
+    "id": "cb_imputed",
+    "title": "Codebook 2019 — Méthodologie des Variables Imputées (SLAXIMP, SLAMIMP, Mortalité)",
+    "category": "Imputed Variables Methodology",
+    "pages": [
+      29,
+      30
+    ],
+    "content": "27\n3. IMPUTED VARIABLES\nA. Ship, Nation, Owners\nNATINIMP Imputed country in which ship registered\nFormat: F2\nThe variable name “FLAG” is used instead of “NATINIMP” on the Voyages website.\nNATINIMP\nValue Label\n3 Spain/Uruguay\n6 Portugal/Brazil\n7 Great Britain\n8 Netherlands\n9 U.S.A.\n10 France\n15 Denmark/Baltic\n30 Other\nTONMOD Tonnage standardized on British measured tons, 1773-1835\nFormat: F7.1\nB. Voyage Outcome\nNo imputed variables\nC. Voyage Itinerary\nSee appendix of geographical codes for values\nPTDEPIMP Imputed port where voyage began\nFormat: F5\nMJBYPTIMP Imputed principal place of slave purchase\nFormat: F5\nMAJBYIMP Imputed principal region of slave purchase\nFormat: F5\nMAJBYIMP1 Imputed broad region of slave purchase\nFormat: F5\nMJSLPTIMP Imputed principal port of slave disembarkation\nFormat: F5\n28\nMJSELIMP Imputed principal region of slave disembarkation\nFormat: F5\nMJSELIMP1 Imputed broad region of slave disembarkation\nFormat: F5\nD. Voyage Dates\nYEARDEP Year voyage began (imputed)\nFormat: F4\nYEARAF Year departed Africa (imputed)\nFormat: F4\nYEARAM Year of arrival at port of disembarkation (imputed)\nFormat: F4\nE. Captain and Crew\nNo imputed variables\nF. Slaves (numbers)\nSLAXIMP Imputed total slaves embarked\nFormat: F5\nSLAMIMP Imputed total slaves disembarked\nFormat: F5\nG. Slaves (characteristics)\nNo imputed variables"
+  },
+  {
+    "id": "cb_geo_codes",
+    "title": "Codebook 2019 — Codes Géographiques, Régions & Ports (Afrique, Europe, Amériques)",
+    "category": "Geographical Codes",
+    "pages": [
+      31,
+      32,
+      33,
+      34,
+      35
+    ],
+    "content": "29\nAPPENDIX: GEOGRAPHICAL CODES\nAll geographical variables use a 5-digit set of codes where the first digit indicates broad region, the\nsecond and third digits indicate a specific region within the broad region, and the fourth and fifth digits\nindicate a place (port or location) within a specific region. The data variable for all geographical locations\nis a port or place mentioned in historical records. In general, spelling reflects the language of the region\nwhere the port or place is located during the time period of the slave trade. The terms “port” and “place”\nare used interchangeably. An effort has been made to combine alternative spellings into a single code so\nthat each code represents a distinct place. A “port unspecified” code for region is used when historical\nrecords mention only a region without specifying the port or place within it. In the version of Trans-\nAtlantic Slave Trade Database on the Voyages website, region and broad region are derived\nautomatically using the first five digits of the geographical code, as explained above.\nHowever, in the expanded dataset, the regional code is in a few special cases different from that implied\nby a code for a particular place. This happens when a place was under different jurisdictions in different\nperiods of time: for example, Jamaica and Bonaire in the sixteenth century, when they were Spanish\ncolonies before becoming English and Dutch respectively in the seventeenth century. Other cases are\nDemerara and Berbice, which were Dutch before 1796 and British thereafter. In this example, the two\nplaces are coded at the regional level as Dutch and British, depending on date of arrival of slave ships,\nalthough the specific code for Berbice is within Dutch Guiana (32250) and for Demerara within the British\nGuianas (35304).\nNon-geographical codes are used to explain, for certain variables, why geographic information is missing.\n30\nRelationships between Geographic Variables for Different Stages of a\nSlave Voyage\nStage of voyage Port or place Region Broad Region\nPlace where\nvessel constructed\nplaccons constreg\nPlace where\nvessel registered\nplacreg regisreg\nPort of departure portdep\nu port where\nvoyage began\nptdep…"
+  }
+]

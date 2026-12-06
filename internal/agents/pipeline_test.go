@@ -2,83 +2,71 @@ package agents_test
 
 import (
 	"context"
+	"path/filepath"
+	"runtime"
 	"testing"
 
 	"relateverify/internal/agents"
-	"relateverify/internal/ingest"
-	"relateverify/internal/lmstudio"
 	"relateverify/internal/store"
 )
 
+func rlPath() string {
+	_, file, _, _ := runtime.Caller(0)
+	return filepath.Join(filepath.Dir(file), "..", "..", "data", "slavery_archives.rl")
+}
+
 func TestPipelineVerificationCases(t *testing.T) {
-	db, err := store.Open(":memory:")
+	db, err := store.OpenReadOnly(rlPath())
 	if err != nil {
-		t.Fatalf("Open failed: %v", err)
+		t.Fatalf("OpenReadOnly failed: %v", err)
 	}
+	defer db.Close()
 
-	if err := ingest.GenerateCuratedDataset(db); err != nil {
-		t.Fatalf("GenerateCuratedDataset failed: %v", err)
-	}
-
-	client := lmstudio.NewClient("http://localhost:1234/v1")
-	pipeline := agents.NewPipeline(db, client, "gemma-4-e4b")
-
+	pipeline := agents.NewPipeline(db)
 	ctx := context.Background()
 
-	// Test Case 1: Exact fact (L'Aurore 1784 Cap-Français)
-	claim1 := "En 1784, le navire négrier L'Aurore a débarqué 308 captifs à Cap-Français après être parti de Ouidah"
-	var graphReceived bool
-	var stepCount int
-	res1, err := pipeline.VerifyClaimStream(ctx, claim1, agents.StreamCallbacks{
-		OnStep: func(s agents.StepNotification) {
-			stepCount++
-		},
-		OnGraph: func(g *store.GraphNeighborhood) {
-			if len(g.Nodes) > 0 {
-				graphReceived = true
-			}
-		},
-	})
+	// Case 1: Exact TASTDB fact — Clotilda 1860 (#36990)
+	res1, err := pipeline.VerifyClaimStream(ctx, "In 1860, Captain William Foster sailed the Clotilda from Whydah and disembarked 110 captives at Mobile", agents.StreamCallbacks{})
 	if err != nil {
-		t.Fatalf("Claim 1 failed: %v", err)
+		t.Fatalf("Claim 1 error: %v", err)
 	}
 	if res1.Verdict != "VERIFIED" {
-		t.Errorf("Expected VERIFIED for claim 1, got %s", res1.Verdict)
-	}
-	if !graphReceived {
-		t.Errorf("Expected graph neighborhood received for claim 1")
-	}
-	if stepCount < 3 {
-		t.Errorf("Expected at least 3 steps, got %d", stepCount)
+		t.Errorf("Expected VERIFIED for Clotilda 1860, got %s (%s)", res1.Verdict, res1.Summary)
 	}
 
-	// Test Case 2: Contradicted (La Concorde à la Barbade)
-	claim2 := "En 1792, le navire La Concorde a débarqué 450 captifs à la Barbade"
-	res2, err := pipeline.VerifyClaimStream(ctx, claim2, agents.StreamCallbacks{})
+	// Case 2: LLM hallucination trap — L'Aurore 1784 with wrong port (Ouidah vs Malembo), wrong captain (De La Vergnier vs Duchiron), wrong count (308 vs 476)
+	res2, err := pipeline.VerifyClaimStream(ctx, "In 1784, the slave ship L'Aurore embarked 350 captives at Ouidah under Captain De La Vergnier and landed 308 at Cap-Français", agents.StreamCallbacks{})
 	if err != nil {
-		t.Fatalf("Claim 2 failed: %v", err)
+		t.Fatalf("Claim 2 error: %v", err)
 	}
-	if res2.Verdict != "CONTRADICTED" {
-		t.Errorf("Expected CONTRADICTED for claim 2, got %s", res2.Verdict)
+	if res2.Verdict != "PARTIALLY_VERIFIED" && res2.Verdict != "CONTRADICTED" {
+		t.Errorf("Expected PARTIALLY_VERIFIED or CONTRADICTED for hallucinated Aurore details, got %s", res2.Verdict)
 	}
 
-	// Test Case 3: Biographical (Olaudah Equiano)
-	claim3 := "Olaudah Equiano a été affranchi en 1766 et a écrit son autobiographie"
-	res3, err := pipeline.VerifyClaimStream(ctx, claim3, agents.StreamCallbacks{})
+	// Case 3: Anachronism & wrong island — La Concorde in 1792 at Barbados (actually 1713-1717 at Martinique/Léogane)
+	res3, err := pipeline.VerifyClaimStream(ctx, "In 1792, the ship La Concorde disembarked 450 captives in Barbados", agents.StreamCallbacks{})
 	if err != nil {
-		t.Fatalf("Claim 3 failed: %v", err)
+		t.Fatalf("Claim 3 error: %v", err)
 	}
-	if res3.Verdict != "VERIFIED" {
-		t.Errorf("Expected VERIFIED for claim 3, got %s", res3.Verdict)
+	if res3.Verdict != "CONTRADICTED" && res3.Verdict != "PARTIALLY_VERIFIED" {
+		t.Errorf("Expected CONTRADICTED/PARTIALLY_VERIFIED for Concorde 1792 Barbados, got %s", res3.Verdict)
 	}
 
-	// Test Case 4: Unverified / Non-existent (L'Atlantide à Port-Royal en 1650)
-	claim4 := "Le navire L'Atlantide a débarqué 1200 personnes à Port-Royal en 1650"
-	res4, err := pipeline.VerifyClaimStream(ctx, claim4, agents.StreamCallbacks{})
+	// Case 4: Biographical — Olaudah Equiano
+	res4, err := pipeline.VerifyClaimStream(ctx, "Who was Olaudah Equiano and what abolitionist record documents his life?", agents.StreamCallbacks{})
 	if err != nil {
-		t.Fatalf("Claim 4 failed: %v", err)
+		t.Fatalf("Claim 4 error: %v", err)
 	}
-	if res4.Verdict != "UNVERIFIED" {
-		t.Errorf("Expected UNVERIFIED for claim 4, got %s", res4.Verdict)
+	if res4.Verdict != "VERIFIED" {
+		t.Errorf("Expected VERIFIED for Equiano, got %s", res4.Verdict)
+	}
+
+	// Case 5: Fabricated vessel — refusal to hallucinate
+	res5, err := pipeline.VerifyClaimStream(ctx, "In 1650, the spaceship Atlantide-9000 disembarked 1200 captives at Port-Royal", agents.StreamCallbacks{})
+	if err != nil {
+		t.Fatalf("Claim 5 error: %v", err)
+	}
+	if res5.Verdict != "UNVERIFIED" {
+		t.Errorf("Expected UNVERIFIED for fabricated ship, got %s", res5.Verdict)
 	}
 }

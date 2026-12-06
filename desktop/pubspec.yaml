@@ -1,0 +1,30 @@
+name: relateverify_desktop
+description: "RelateVerify — Desktop Transatlantic Archive Explorer powered by Go ADK, Relate (.rl), and local Gemma 4 E2B."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.7
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  ffi: ^2.1.3
+  path_provider: ^2.1.4
+  path: ^1.9.0
+  flutter_map: ^7.0.2
+  latlong2: ^0.9.1
+  flutter_edge_ai: ^2.8.0
+  flutter_edge_ai_litertlm: ^1.22.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/data/slavery_archives_enriched.rl

@@ -1,108 +1,124 @@
 package agents
 
 import (
-	"context"
-	"encoding/json"
 	"regexp"
-	"relateverify/internal/lmstudio"
 	"relateverify/internal/store"
 	"strconv"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
-const extractorSystemPrompt = `Tu es un analyseur d'assertions historiques. Extrais les paramètres de recherche de l'affirmation utilisateur au format JSON strict.
-Règles :
-- Détermine "query_type" : "QUANTITATIVE" (si chiffres, volumes, comparaisons, ports de débarquement), "BIOGRAPHICAL" (si nom d'individu), ou "NARRATIVE" (événement, révolte, législation ou contexte général).
-- Extrais "vessel" (nom de navire), "place" (lieu historique ou moderne), "person" (nom d'individu), "year_min" et "year_max" (entiers, défaut 1500 et 1900), et "keywords" (liste de mots-clés).
-- N'invente aucune donnée absente de la phrase.
-- Réponds UNIQUEMENT avec le bloc JSON sans balises markdown.`
+var (
+	reYearRange   = regexp.MustCompile(`(1[5-9]\d\d)\s*(?:-|–|to|à|et|and)\s*(1[5-9]\d\d)`)
+	reYear        = regexp.MustCompile(`\b(1[5-9]\d\d)\b`)
+	reCaptives    = regexp.MustCompile(`\b(\d{1,5})\s*(?:captifs|captives|esclaves|slaves|enslaved|personnes|people|débarqués|disembarked|embarked)\b`)
+	reBareNumber  = regexp.MustCompile(`\b(\d{2,4})\b`)
+	reVesselName  = regexp.MustCompile(`(?i)(?:navire|bateau|goélette|brick|brigantine|frigate|vessel|ship|schooner|brig)\s+(?:négrier\s+|slave\s+ship\s+)?(?:l'|la\s+|le\s+|the\s+)?([A-Za-zÀ-ÿ0-9'’\-]{3,28})`)
+	reCaptainName = regexp.MustCompile(`(?:\b[Cc]apitaine|\b[Cc]aptain|\b[Cc]apt\.?)\s+([A-ZÀ-Ÿ][A-Za-zÀ-ÿ'’\-]+(?:\s+(?:de\s+|da\s+|do\s+|la\s+|le\s+)?[A-ZÀ-Ÿ][A-Za-zÀ-ÿ'’\-]+){0,2})`)
+)
 
-// ExtractClaim parameters using LM Studio or heuristic fallback
-func ExtractClaim(ctx context.Context, client *lmstudio.Client, model, claim string) (*store.ExtractionResult, error) {
-	claimClean := strings.TrimSpace(claim)
-
-	available, _ := client.IsAvailable(ctx)
-	if available {
-		messages := []lmstudio.ChatMessage{
-			{Role: "system", Content: extractorSystemPrompt},
-			{Role: "user", Content: "Assertion: " + claimClean},
-		}
-
-		response, err := client.CreateChatCompletion(ctx, model, messages, 0.0)
-		if err == nil {
-			var parsed store.ExtractionResult
-			cleaned := cleanJSONOutput(response)
-			if err := json.Unmarshal([]byte(cleaned), &parsed); err == nil {
-				parsed.RawClaim = claimClean
-				if parsed.YearMin == 0 {
-					parsed.YearMin = 1500
-				}
-				if parsed.YearMax == 0 {
-					parsed.YearMax = 1900
-				}
-				return &parsed, nil
-			}
-		}
+// looksLikeVesselName reports whether the word following "ship"/"navire" can be
+// a proper name: it must start with a capital or a digit. A lowercase word is
+// the rest of the sentence ("which ship carried …"), not a vessel.
+func looksLikeVesselName(candidate string) bool {
+	first, _ := utf8.DecodeRuneInString(candidate)
+	if !unicode.IsUpper(first) && !unicode.IsDigit(first) {
+		return false
 	}
-
-	// Repli heuristique déterministe
-	return extractHeuristic(claimClean), nil
+	switch strings.ToLower(candidate) {
+	case "négrier", "allant", "deported", "transported", "was":
+		return false
+	}
+	return true
 }
 
-func extractHeuristic(claim string) *store.ExtractionResult {
+// ExtractClaim parses a natural-language historical question or claim into structured
+// graph query parameters completely in-process (zero network calls).
+func ExtractClaim(claim string) *store.ExtractionResult {
+	claimClean := strings.TrimSpace(claim)
 	res := &store.ExtractionResult{
 		QueryType: "NARRATIVE",
 		YearMin:   1500,
 		YearMax:   1900,
-		RawClaim:  claim,
+		RawClaim:  claimClean,
 		Keywords:  make([]string, 0),
 	}
+	lower := strings.ToLower(claimClean)
 
-	lower := strings.ToLower(claim)
-
-	// Détection d'années (ex: 1784, 1820-1830)
-	reYearRange := regexp.MustCompile(`(1[5-9]\d\d)\s*(?:-|à|et)\s*(1[5-9]\d\d)`)
-	if match := reYearRange.FindStringSubmatch(claim); len(match) == 3 {
+	yearTokens := map[string]bool{}
+	if match := reYearRange.FindStringSubmatch(lower); len(match) == 3 {
 		y1, _ := strconv.Atoi(match[1])
 		y2, _ := strconv.Atoi(match[2])
 		res.YearMin = y1
 		res.YearMax = y2
+		yearTokens[match[1]] = true
+		yearTokens[match[2]] = true
 	} else {
-		reYear := regexp.MustCompile(`\b(1[5-9]\d\d)\b`)
-		years := reYear.FindAllString(claim, -1)
+		years := reYear.FindAllString(claimClean, -1)
 		if len(years) > 0 {
 			y, _ := strconv.Atoi(years[0])
 			res.YearMin = y
 			res.YearMax = y
+			for _, yt := range years {
+				yearTokens[yt] = true
+			}
 		}
 	}
 
-	// Détection navires connus
-	vessels := []string{"aurore", "concorde", "brookes", "amistad", "zong", "clotilda", "marie-séraphique", "vigilante"}
-	for _, v := range vessels {
+	if m := reCaptives.FindStringSubmatch(lower); len(m) == 2 && !yearTokens[m[1]] {
+		res.ClaimedNum, _ = strconv.Atoi(m[1])
+	} else {
+		for _, num := range reBareNumber.FindAllString(claimClean, -1) {
+			if !yearTokens[num] {
+				res.ClaimedNum, _ = strconv.Atoi(num)
+				break
+			}
+		}
+	}
+
+	knownVessels := []string{
+		"marie-séraphique", "marie seraphique", "nuestra señora de regla", "ns de regla",
+		"vigilante guerreiro", "vigilante africano", "aurore", "concorde", "brookes", "brooks",
+		"amistad", "zong", "clotilda", "vigilante", "fabiana", "reglano", "regla", "diligent",
+		"são josé", "sao jose", "hannibal",
+	}
+	for _, v := range knownVessels {
 		if strings.Contains(lower, v) {
 			res.Vessel = v
 			break
 		}
 	}
 	if res.Vessel == "" {
-		reVessel := regexp.MustCompile(`(?:navire|bateau|vessel|ship)\s+(?:négrier\s+)?([A-Za-zÀ-ÿ0-9'’\-]+)`)
-		if m := reVessel.FindStringSubmatch(claim); len(m) == 2 {
-			res.Vessel = strings.ToLower(m[1])
+		for _, m := range reVesselName.FindAllStringSubmatch(claimClean, -1) {
+			if cand := strings.TrimSpace(m[1]); looksLikeVesselName(cand) {
+				res.Vessel = cand
+				break
+			}
 		}
 	}
 
-	// Détection lieux
-	places := []string{"ouidah", "whydah", "juda", "cap-français", "le cap", "saint-domingue", "gorée", "bonny", "luanda", "elmina", "la havane", "havana", "cuba", "salvador", "bahia", "brésil", "kingston", "jamaïque", "charleston", "nantes", "barbade"}
-	for _, p := range places {
-		if strings.Contains(lower, p) {
-			res.Place = p
+	embarkCandidates := []string{"ouidah", "whydah", "juda", "malembo", "cabinda", "bonny", "calabar", "elmina", "gold coast", "gorée", "goree", "luanda", "loanda", "sierra leone", "sherbro", "little bassa", "trade town", "mozambique", "quilimane", "cacheu", "bight of benin", "bight of biafra"}
+	disembarkCandidates := []string{"cap-français", "cap français", "cap-francais", "saint-domingue", "port-au-prince", "léogane", "martinique", "guadeloupe", "barbade", "barbados", "la havane", "havana", "santiago de cuba", "cuba", "salvador", "bahia", "pernambuco", "recife", "rio de janeiro", "brésil", "brazil", "kingston", "black river", "jamaïque", "jamaica", "charleston", "mobile", "freetown", "suriname", "grenada"}
+
+	for _, ep := range embarkCandidates {
+		if strings.Contains(lower, ep) {
+			res.EmbarkPlace = ep
+			break
+		}
+	}
+	for _, dp := range disembarkCandidates {
+		if strings.Contains(lower, dp) {
+			res.Place = dp
 			break
 		}
 	}
 
-	// Détection personnes
-	persons := []string{"equiano", "vassa", "cinqué", "cinque", "sengbe pieh", "tubman", "douglass", "baquaqua", "louverture", "mary prince"}
+	if m := reCaptainName.FindStringSubmatch(claimClean); len(m) == 2 {
+		res.Captain = strings.TrimSpace(m[1])
+	}
+
+	persons := []string{"equiano", "gustavus vassa", "sengbe pieh", "cinqué", "cinque", "kossola", "cudjo lewis", "baquaqua", "mary prince", "bora", "flam"}
 	for _, p := range persons {
 		if strings.Contains(lower, p) {
 			res.Person = p
@@ -110,31 +126,13 @@ func extractHeuristic(claim string) *store.ExtractionResult {
 		}
 	}
 
-	// Classification de type de requête
-	hasNumbers := regexp.MustCompile(`\b\d+\b`).MatchString(claim)
-	if res.Person != "" {
+	if res.Person != "" && (res.Vessel == "" || strings.HasPrefix(lower, "who ") || strings.HasPrefix(lower, "what ship") || strings.HasPrefix(lower, "qui ") || strings.Contains(lower, "quel navire")) {
 		res.QueryType = "BIOGRAPHICAL"
-	} else if (res.Vessel != "" || res.Place != "") && (hasNumbers || strings.Contains(lower, "débarqu") || strings.Contains(lower, "captif") || strings.Contains(lower, "voyage")) {
+	} else if res.Vessel != "" || (res.Place != "" && (res.ClaimedNum > 0 || res.YearMin > 1500)) {
 		res.QueryType = "QUANTITATIVE"
 	} else {
 		res.QueryType = "NARRATIVE"
 	}
 
 	return res
-}
-
-func cleanJSONOutput(raw string) string {
-	raw = strings.TrimSpace(raw)
-	if strings.HasPrefix(raw, "```") {
-		lines := strings.Split(raw, "\n")
-		if len(lines) >= 2 {
-			end := len(lines) - 1
-			if strings.HasPrefix(lines[end], "```") {
-				raw = strings.Join(lines[1:end], "\n")
-			} else {
-				raw = strings.Join(lines[1:], "\n")
-			}
-		}
-	}
-	return strings.TrimSpace(raw)
 }

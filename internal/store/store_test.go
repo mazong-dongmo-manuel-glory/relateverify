@@ -2,177 +2,82 @@ package store_test
 
 import (
 	"context"
-	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	"relateverify/internal/store"
 )
 
-func TestStoreCycle(t *testing.T) {
-	tmpDir := t.TempDir()
-	dbPath := filepath.Join(tmpDir, "test.rl")
+func realRLPath(t *testing.T) string {
+	_, file, _, _ := runtime.Caller(0)
+	p := filepath.Join(filepath.Dir(file), "..", "..", "data", "slavery_archives.rl")
+	return p
+}
 
-	db, err := store.Open(dbPath)
-	if err != nil {
-		t.Fatalf("Open failed: %v", err)
-	}
-
-	// Add test entities
-	vessel := &store.Vessel{
-		ID:          "vessel_aurore",
-		Name:        "L'Aurore",
-		Aliases:     []string{"Aurore", "L'Aurore de Nantes"},
-		RigType:     "Brégantin",
-		Tonnage:     180,
-		Flag:        "France",
-		AliasesText: "aurore nantes",
-	}
-	db.AddVessel(vessel)
-
-	voyage := &store.Voyage{
-		ID:               "voyage_101",
-		YearStart:        1784,
-		YearEnd:          1784,
-		EmbarkedCount:    350,
-		DisembarkedCount: 308,
-		MortalityRate:    0.12,
-	}
-	db.AddVoyage(voyage)
-
-	place := &store.HistoricalPlace{
-		ID:          "place_ouidah",
-		Name:        "Ouidah",
-		Aliases:     []string{"Whydah", "Juda", "Auda"},
-		RegionType:  "embarkation_port",
-		AliasesText: "ouidah whydah juda benin",
-	}
-	db.AddHistoricalPlace(place)
-
-	country := &store.ModernCountry{
-		ID:      "country_benin",
-		Name:    "Bénin",
-		ISOCode: "BJ",
-	}
-	db.AddModernCountry(country)
-
-	person := &store.Person{
-		ID:             "person_equiano",
-		CanonicalName:  "Olaudah Equiano",
-		Aliases:        []string{"Gustavus Vassa", "Olauda"},
-		Role:           "abolitionist",
-		OriginEthnonym: "Igbo",
-		BirthYearEst:   1745,
-		AliasesText:    "gustavus vassa igbo",
-	}
-	db.AddPerson(person)
-
-	archive := &store.ArchiveRecord{
-		ID:          "arc_sv_101",
-		SourceDB:    "SlaveVoyages",
-		CallNumber:  "ADLA-C104",
-		Date:        "1784-06-12",
-		Year:        1784,
-		Perspective: "colonial_admin",
-		Title:       "Registre d'armement de L'Aurore",
-		Content:     "Expédition négrière partie de Nantes vers la côte de Juda (Ouidah) avec 350 captifs.",
-		AliasesText: "aurore ouidah juda nantes",
-		Embedding:   make([]float32, 384),
-	}
-	db.AddArchiveRecord(archive)
-
-	// Relations
-	db.AddRelationship(&store.Relationship{
-		ID:       "rel_1",
-		SourceID: vessel.ID,
-		TargetID: voyage.ID,
-		Type:     "OPERATED_VOYAGE",
-	})
-	db.AddRelationship(&store.Relationship{
-		ID:       "rel_2",
-		SourceID: voyage.ID,
-		TargetID: place.ID,
-		Type:     "DISEMBARKED_AT",
-	})
-	db.AddRelationship(&store.Relationship{
-		ID:       "rel_3",
-		SourceID: place.ID,
-		TargetID: country.ID,
-		Type:     "CORRESPONDS_TO",
-	})
-	db.AddRelationship(&store.Relationship{
-		ID:       "rel_4",
-		SourceID: voyage.ID,
-		TargetID: archive.ID,
-		Type:     "DOCUMENTED_IN",
-	})
-	db.AddRelationship(&store.Relationship{
-		ID:       "rel_5",
-		SourceID: person.ID,
-		TargetID: archive.ID,
-		Type:     "DOCUMENTED_IN",
-	})
-
-	if err := db.SaveToFile(dbPath); err != nil {
-		t.Fatalf("SaveToFile failed: %v", err)
-	}
-
-	// Verify stats
-	stats := db.Stats()
-	if stats.NodeCount != 6 {
-		t.Errorf("Expected 6 nodes, got %d", stats.NodeCount)
-	}
-
-	// Open read only
-	roDB, err := store.OpenReadOnly(dbPath)
+func TestRealRelateStoreIntegration(t *testing.T) {
+	db, err := store.OpenReadOnly(realRLPath(t))
 	if err != nil {
 		t.Fatalf("OpenReadOnly failed: %v", err)
 	}
-	defer roDB.Close()
+	defer db.Close()
+
+	stats := db.Stats()
+	if stats.VoyageCount < 36000 {
+		t.Fatalf("expected >= 36000 real TASTDB voyages, got %d", stats.VoyageCount)
+	}
+	if stats.PersonCount < 67000 {
+		t.Fatalf("expected >= 67000 African Names individuals, got %d", stats.PersonCount)
+	}
+	if stats.RelCount < 800000 {
+		t.Fatalf("expected >= 800000 graph relationships, got %d", stats.RelCount)
+	}
 
 	ctx := context.Background()
 
-	// Tool 1: Voyage stats
-	vStats, vGraph, err := roDB.VerifyVoyageStatistics(ctx, "Aurore", "Ouidah", 1780, 1790)
+	// Tool 1: Real Clotilda 1860 voyage (#36990)
+	vStats, vGraph, err := db.VerifyVoyageStatistics(ctx, "Clotilda", "Mobile", 1860, 1860)
 	if err != nil {
 		t.Fatalf("VerifyVoyageStatistics error: %v", err)
 	}
-	if vStats.TotalVoyages != 1 || vStats.TotalEmbarked != 350 {
-		t.Errorf("Voyage stats mismatch: %+v", vStats)
+	if vStats.TotalVoyages == 0 || vStats.Examples[0].VoyageID != 36990 || vStats.Examples[0].Disembarked != 110 {
+		t.Fatalf("unexpected Clotilda stats: %+v", vStats)
 	}
-	if len(vGraph.Nodes) == 0 {
-		t.Errorf("Expected graph nodes, got 0")
-	}
-
-	// Tool 2: Individual trajectory
-	traj, tGraph, err := roDB.VerifyIndividualTrajectory(ctx, "Gustavus Vassa")
-	if err != nil {
-		t.Fatalf("VerifyIndividualTrajectory error: %v", err)
-	}
-	if traj == nil || traj.Name != "Olaudah Equiano" {
-		t.Errorf("Trajectory mismatch: %+v", traj)
-	}
-	if len(tGraph.Nodes) == 0 {
-		t.Errorf("Expected trajectory graph nodes, got 0")
+	if len(vGraph.Nodes) < 3 {
+		t.Fatalf("expected subgraph nodes >= 3, got %d", len(vGraph.Nodes))
 	}
 
-	// Tool 3: Narrative search
-	narrative, _, err := roDB.HybridNarrativeSearch(ctx, "captifs Nantes Ouidah", nil)
-	if err != nil {
-		t.Fatalf("HybridNarrativeSearch error: %v", err)
+	// Tool 2: Individual trajectory via person_fts (Bora on Voyage #2314 + Olaudah Equiano)
+	bora, _, err := db.VerifyIndividualTrajectory(ctx, "Bora")
+	if err != nil || bora == nil || bora.PersonID == "" {
+		t.Fatalf("expected Bora from African Names Database, got %+v (err=%v)", bora, err)
 	}
-	if len(narrative.Matches) == 0 {
-		t.Errorf("Expected narrative match, got 0")
-	}
-
-	// Tool 4: Neighborhood
-	neigh, err := roDB.GetGraphNeighborhood(ctx, vessel.ID, 10)
-	if err != nil {
-		t.Fatalf("GetGraphNeighborhood error: %v", err)
-	}
-	if len(neigh.Nodes) < 2 {
-		t.Errorf("Expected neighborhood nodes >= 2, got %d", len(neigh.Nodes))
+	eq, _, err := db.VerifyIndividualTrajectory(ctx, "Olaudah Equiano")
+	if err != nil || eq == nil || eq.Name != "Olaudah Equiano" {
+		t.Fatalf("expected Olaudah Equiano, got %+v (err=%v)", eq, err)
 	}
 
-	_ = os.Remove(dbPath)
+	// Tool 3: Fulltext source search
+	narr, _, err := db.HybridNarrativeSearch(ctx, "Clandestine Cuba Brazil customs", nil)
+	if err != nil || len(narr.Matches) == 0 {
+		t.Fatalf("expected narrative matches, got %+v (err=%v)", narr, err)
+	}
+
+	// Tool 4: Neighborhood expansion on Voyage #30090 (La Concorde, 1717)
+	neigh, err := db.GetGraphNeighborhood(ctx, "voy_30090", 25)
+	if err != nil || len(neigh.Nodes) < 3 {
+		t.Fatalf("expected neighborhood around voy_30090, got %d nodes (err=%v)", len(neigh.Nodes), err)
+	}
+
+	// Cypher 25 SHORTEST path
+	sp, err := db.FindShortestConnection(ctx, "Dosset, Pierre", "Royal African Company")
+	if err != nil || sp.Hops <= 0 {
+		t.Fatalf("expected positive SHORTEST path hops, got %+v (err=%v)", sp, err)
+	}
+
+	// WGS-84 spatial query around Ouidah/Whydah
+	ports, _, err := db.FindNearbyPorts(6.36, 2.08, 400, 10)
+	if err != nil || len(ports) == 0 {
+		t.Fatalf("expected nearby ports from POINT index, got %d (err=%v)", len(ports), err)
+	}
 }

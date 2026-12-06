@@ -1,39 +1,90 @@
-# Makefile RelateVerify — Hackathon Relate by Neo4j
-# Moteur local de vérification factuelle historique sur l'esclavage propulsé par RelateDB (relatedb.ai)
+# Makefile — RelateVerify Desktop (macOS, Windows, Linux)
+# In-process architecture: Flutter UI -> Go ADK + local Gemma LiteRT-LM C API + Relate (.rl)
+# Zero HTTP server — Dart calls the Go C-ABI; Go calls LiteRT-LM and Relate native APIs.
 
-.PHONY: all build ingest serve stats test clean
+UNAME_S := $(shell uname -s)
+UNAME_M := $(shell uname -m)
 
-all: build
+ifeq ($(UNAME_S),Darwin)
+  RELATE_TRIPLE := $(if $(filter arm64,$(UNAME_M)),aarch64-apple-darwin,x86_64-apple-darwin)
+  HOST_FFI_LDFLAGS := -L$(CURDIR)/third_party/relate-ffi/static -lrelate_ffi -framework CoreFoundation
+else ifeq ($(UNAME_S),Linux)
+  RELATE_TRIPLE := $(if $(filter aarch64,$(UNAME_M)),aarch64-unknown-linux-gnu,x86_64-unknown-linux-gnu)
+  HOST_FFI_LDFLAGS := -L$(CURDIR)/third_party/relate-ffi/static -lrelate_ffi -lm -ldl -lpthread
+else
+  RELATE_TRIPLE := x86_64-pc-windows-gnu
+  HOST_FFI_LDFLAGS := -L$(CURDIR)/third_party/relate-ffi/static -lrelate_ffi -lws2_32 -luserenv -lbcrypt -lntdll
+endif
 
-# 1. Compile le binaire autonome avec l'interface web embarquée
-build:
+RELATE_VERSION ?= v1.5.0
+DB ?= ./data/slavery_archives.rl
+APP_DB ?= ./data/slavery_archives_enriched.rl
+GEMMA4_COMMIT := b3ca0d2f076785a8f4b2219ddbd2bdb99954eae1
+GEMMA4_URL := https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/$(GEMMA4_COMMIT)/gemma-4-E2B-it.litertlm
+
+.PHONY: setup-ffi setup-model sync-assets build-macos build-linux build-windows run-macos run-linux run-windows eval test build-store mcp clean
+
+# 1. Download official Relate v1.5.0 host FFI static library if missing
+setup-ffi:
+	@if [ ! -f third_party/relate-ffi/static/librelate_ffi.a ]; then \
+		mkdir -p third_party/relate-ffi/static; \
+		curl -sSfL -o /tmp/relate-ffi.tar.gz "https://github.com/relatedb/relate/releases/download/$(RELATE_VERSION)/relate-ffi-$(RELATE_TRIPLE).tar.gz"; \
+		tar xzf /tmp/relate-ffi.tar.gz -C third_party/relate-ffi; \
+		mv third_party/relate-ffi/librelate_ffi.a third_party/relate-ffi/static/librelate_ffi.a; \
+		rm -f /tmp/relate-ffi.tar.gz; \
+	fi
+
+# 2. Optional offline pre-stage of Gemma 4 E2B (.litertlm) — otherwise flutter_edge_ai downloads it automatically with progress bar
+setup-model:
+	@if [ ! -f data/models/gemma-4-E2B-it.litertlm ]; then \
+		mkdir -p data/models; \
+		curl -L --fail -o data/models/gemma-4-E2B-it.litertlm.part "$(GEMMA4_URL)"; \
+		mv data/models/gemma-4-E2B-it.litertlm.part data/models/gemma-4-E2B-it.litertlm; \
+	fi
+
+# 3. Sync the official Relate (.rl) store into Flutter Desktop assets
+sync-assets:
+	mkdir -p desktop/assets/data
+	cp -f $(APP_DB) desktop/assets/data/slavery_archives_enriched.rl
+
+# 4. Compile Go + RelateFFI shared libraries for Desktop targets (macOS, Linux, Windows)
+build-macos: setup-ffi sync-assets
 	@mkdir -p bin
-	go build -o bin/relateverify ./cmd/relateverify
+	CGO_ENABLED=1 CGO_LDFLAGS="$(HOST_FFI_LDFLAGS)" go build -buildmode=c-shared -o bin/librelateverify.dylib ./cmd/embedded
 
-# 2. Génère le fichier persistant .rl depuis les archives curatées et CSV
-ingest:
-	go run ./cmd/relateverify ingest \
-		--input ./raw_archives \
-		--output ./data/slavery_archives.rl \
-		--lmstudio http://localhost:1234/v1
+build-linux: setup-ffi sync-assets
+	@mkdir -p bin
+	CGO_ENABLED=1 CGO_LDFLAGS="$(HOST_FFI_LDFLAGS)" go build -ldflags="-s -w" -buildmode=c-shared -o bin/librelateverify.so ./cmd/embedded
 
-# 3. Lance le serveur en mode ReadOnly (protection du graphe pour la démo jury)
-serve: build
-	./bin/relateverify serve \
-		--db ./data/slavery_archives.rl \
-		--readonly \
-		--port 8080 \
-		--lmstudio http://localhost:1234/v1 \
-		--model gemma-4-e4b
+build-windows: setup-ffi sync-assets
+	@mkdir -p bin
+	CGO_ENABLED=1 CGO_LDFLAGS="$(HOST_FFI_LDFLAGS)" go build -ldflags="-s -w" -buildmode=c-shared -o bin/relateverify.dll ./cmd/embedded
 
-# 4. Affiche les métriques et statistiques de la base RelateDB (.rl)
-stats: build
-	./bin/relateverify stats --db ./data/slavery_archives.rl
+# 5. Launch the native Desktop application on macOS, Linux, or Windows
+run-macos: build-macos
+	cd desktop && flutter pub get && flutter run -d macos
 
-# 5. Lance la suite de tests unitaires et d'intégration
-test:
-	go test -v ./...
+run-linux: build-linux
+	cd desktop && flutter pub get && flutter run -d linux
 
-# 6. Nettoie les fichiers de compilation
+run-windows: build-windows
+	cd desktop && flutter pub get && flutter run -d windows
+
+# 6. Run the 60-claim historical verification benchmark (Relate Graph vs Flat FTS baseline)
+eval: setup-ffi
+	CGO_ENABLED=1 CGO_LDFLAGS="$(HOST_FFI_LDFLAGS)" go run ./cmd/eval --db $(DB) --cases ./eval/claims.jsonl
+
+# 7. Run Go integration tests directly against data/slavery_archives.rl
+test: setup-ffi
+	CGO_ENABLED=1 CGO_LDFLAGS="$(HOST_FFI_LDFLAGS)" go test -v ./...
+
+# 8. Rebuild data/slavery_archives.rl from CSV sources via 'relate import'
+build-store:
+	python3 scripts/build_relate_store.py ./desktop/assets/data/slavevoyages-2020-converti $(DB)
+
+# 9. Optional: expose data/slavery_archives.rl via Relate's native MCP stdio for external coding agents
+mcp:
+	relate serve --database $(DB) --read-only --mcp stdio
+
 clean:
 	rm -rf bin/

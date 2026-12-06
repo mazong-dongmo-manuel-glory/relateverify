@@ -1,0 +1,10 @@
+[mcp_servers.relate-slavery-archives]
+command = "relate"
+args = [
+    "serve",
+    "--database",
+    "./data/slavery_archives.rl",
+    "--read-only",
+    "--mcp",
+    "stdio",
+]

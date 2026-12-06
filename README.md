@@ -1,230 +1,184 @@
-# 🏛️ RelateVerify
-> **Portail Historique Souverain SlaveVoyages & Moteur GraphRAG avec Go Embarqué FFI sur Mobile Flutter**  
-> *Propulsé par RelateDB (`relatedb.ai`), Go 1.24, Flutter 3.47, Cypher 25 & Inférence Locale*  
-> **Hackathon Relate by Neo4j (`relate.devpost.com`)** • Topic GitHub obligatoire : **`relate`**
+# RelateVerify
 
-[![RelateDB](https://img.shields.io/badge/Base%20de%20Donn%C3%A9es-RelateDB%20(.rl)%200.98%20Mo-06B6D4?style=for-the-badge&logo=databricks)](https://relatedb.ai)
-[![Neo4j Cypher 25](https://img.shields.io/badge/Langage-Neo4j%20Cypher%2025-3B82F6?style=for-the-badge&logo=neo4j)](https://neo4j.com)
-[![Go 1.24](https://img.shields.io/badge/Backend-Go%201.24%20C--Shared%20FFI-00ADD8?style=for-the-badge&logo=go)](https://golang.org)
-[![Flutter 3.47](https://img.shields.io/badge/Mobile-Flutter%20Native%20(Android%20%2B%20iOS)-02569B?style=for-the-badge&logo=flutter)](https://flutter.dev)
-[![Figma Design](https://img.shields.io/badge/Maquette-Figma%20Interactive-F24E1E?style=for-the-badge&logo=figma)](https://www.figma.com/design/UzGwpYiaR3ENokgleh2BsE)
-[![Souverainet%C3%A9](https://img.shields.io/badge/Mode-100%25%20Hors--Ligne%20%2F%20Zero%20Cloud-10B981?style=for-the-badge)](#-architecture-technique-du-go-embarqu%C3%A9-ffi)
+**An offline-first macOS, Windows & Linux desktop application that connects archival people, ships, voyages, ports, and citations in an embedded Relate (`.rl`) graph. Google ADK Go orchestrates evidence retrieval and local Gemma 4 E2B answers inside the Go process. No cloud model or HTTP server is used.**
 
----
+[![Relate by Neo4j](https://img.shields.io/badge/Relate%20by%20Neo4j-v1.5%20(.rl%20Single%20File%20%E2%80%A2%2027.03%20MB)-06B6D4?style=for-the-badge)](https://relatedb.ai)
+[![Cypher 25](https://img.shields.io/badge/Dialect-Cypher%2025%20(SEARCH%20%E2%80%A2%20SHORTEST%20%E2%80%A2%20POINT)-3B82F6?style=for-the-badge)](https://neo4j.com)
+[![Desktop](https://img.shields.io/badge/Desktop-Flutter%20macOS%20%E2%80%A2%20Windows%20%E2%80%A2%20Linux%20(100%25%20dart%3Affi)-02569B?style=for-the-badge&logo=flutter)](./desktop)
+[![Edge AI](https://img.shields.io/badge/On--Device%20Agent-Gemma%204%20E2B%20(flutter__edge__ai%20%E2%80%A2%20LiteRT--LM)-9E2A2B?style=for-the-badge)](./desktop/lib/core/ai/relate_agent_service.dart)
+[![License](https://img.shields.io/badge/License-Apache%202.0-10B981?style=for-the-badge)](./LICENSE)
 
-## 📸 Aperçu en Direct sur Smartphone Android (Pixel 11)
+> Built for the **[Relate by Neo4j Hackathon (`relate.devpost.com`)](https://relate.devpost.com/)** — *"Context, connected"*.
+> GitHub topics: `relate`, `relate-neo4j-hackathon`.
 
-L'application tourne nativement en production sur Android (`com.relateverify.mobile`), propulsée par le moteur binaire Go embarqué via `dart:ffi` et la base locale `slavery_archives.rl` :
-
-| 🗺️ Timelapse SlaveVoyages (1514–1866) | 🔎 Fiche d'un Navire en Mer | 🏛️ Explorateur Transatlantique | 🤖 GraphRAG & Audit d'Assertions |
+| Transatlantic Timelapse (1514–1866) | Ship Inspector at Sea | Voyages Explorer | On-Device Agent & Audit |
 | :---: | :---: | :---: | :---: |
-| ![Timelapse Live](assets/android_slavevoyages_timelapse.png) | ![Ship Inspector](assets/android_ship_inspected.png) | ![Voyages Explorer](assets/android_voyages_screenshot.png) | ![GraphRAG AI](assets/android_graphrag_screenshot.png) |
+| ![Timelapse](assets/android_slavevoyages_timelapse.png) | ![Ship](assets/android_ship_inspected.png) | ![Voyages](assets/android_voyages_screenshot.png) | ![GraphRAG](assets/android_graphrag_screenshot.png) |
 
 ---
 
-## 📖 Sommaire
-1. [Problématique Historique & Raison d'Être](#-problématique-historique--raison-dêtre)
-2. [Pourquoi RelateDB (`relatedb.ai`) en Mode Embarqué (.rl) ?](#-pourquoi-relatedb-en-mode-embarqué-rl)
-3. [Architecture Technique du Go Embarqué FFI & Flutter](#-architecture-technique-du-go-embarqué-ffi--flutter)
-4. [Les 5 Piliers Inspirés de SlaveVoyages.org](#-les-5-piliers-inspirés-de-slavevoyagesorg)
-5. [Moteur GraphRAG & Confrontation Multilatérale des Biais](#-moteur-graphrag--confrontation-multilatérale-des-biais)
-6. [Ontologie du Graphe Historique (Cypher 25)](#-ontologie-du-graphe-historique-cypher-25)
-7. [Démonstration des 4 Cas Clés du Hackathon](#-démonstration-des-4-cas-clés-du-hackathon)
-8. [Guide de Démarrage Rapide (Mobile Android & Serveur Web)](#-guide-de-démarrage-rapide)
-9. [Documentation des Endpoints API](#-documentation-des-endpoints-api)
-10. [Éthique de la Recherche & Licence](#-éthique-de-la-recherche--licence)
+## Use case
 
----
+### Problem & who benefits
+Students, educators, museum visitors, journalists, and descendants researching ancestry frequently ask AI assistants questions about the transatlantic slave trade. Standard LLMs and flat keyword RAG fail in three ways:
+1. **Multi-attribute hallucinations & anachronisms:** Models confuse identically named ships across centuries (e.g., *L'Aurore* in 1784 vs. 1727, or *La Concorde* in 1792 vs. 1717), swap captains, or fabricate captive counts.
+2. **Colonial customs under-reporting vs. demographic imputation:** Post-1815 illegal slave voyages hid captives from port registers. Separating raw colonial counts (`TSLAVESD` / `SLAARRIV`) from historian-imputed totals (`SLAXIMP` / `SLAMIMP`) requires structured graph provenance.
+3. **Cloud & connectivity barriers:** Museums, classrooms, and archival researchers need an **offline, sovereign desktop workstation** that runs directly on macOS, Windows, or Linux without sending queries to external servers.
 
-## 🎯 Problématique Historique & Raison d'Être
+### Which relationships matter
+The desktop application opens the enriched, persistent single-file Relate store [`data/slavery_archives_enriched.rl`](./data/slavery_archives_enriched.rl). It combines SlaveVoyages records with source-preserving archive records: **209,304 `ArchiveNode` records**, **999,918 `ARCHIVE_LINK` relationships**, and **66,846 explicit named-person-to-voyage links**. Original labels and imputed values stay distinguishable so an archival mention is not silently treated as a confirmed identity or event. Questions return connected subgraphs across people, vessels, voyages, ports, and citations:
 
-L'application des modèles de langage (LLMs) aux archives de la traite transatlantique (*SlaveVoyages*, *Enslaved.org*, registres d'amirauté, récits de captifs) se heurte à trois écueils critiques :
-
-1. **Hallucinations Numériques et Anachronismes :** Les LLMs commerciaux inventent régulièrement des noms d'expéditions, confondent les années d'armement (*La Concorde* en 1717 vs 1792) et inversent les ports d'embarquement et de débarquement.
-2. **Angle Mort du Biais Colonial Institutionnel :** Les registres officiels de douanes et d'amirauté sous-estimaient délibérément le nombre de captifs pour frauder les taxes royales ou dissimuler la traite clandestine illégale après les traités d'interdiction de 1815. Les modèles d'IA générative non guidés prennent ces registres coloniaux au pied de la lettre et ignorent les mémoires autobiographiques de première personne (*Olaudah Equiano*, *Mahommah Gardo Baquaqua*, *Mary Prince*, *Cudjo Lewis*).
-3. **Exigence de Souveraineté et Confidentialité :** Les institutions mémorielles et chercheurs exigent un traitement **100 % local, hors-ligne**, sans fuite de données vers des infrastructures cloud externes.
-
-**RelateVerify** résout ce défi en unifiant une base de données orientée graphe **RelateDB (`slavery_archives.rl`)**, un **moteur Go natif compilé en bibliothèque partagée CGO (`librelateverify.so`)** et une application mobile native **Flutter**.
-
----
-
-## ⚡ Pourquoi RelateDB en Mode Embarqué (`.rl`) ?
-
-Conformément aux directives du Hackathon **Relate by Neo4j**, RelateVerify exploite les capacités exclusives de **RelateDB (`relatedb.ai`)** :
-
-* **Fichier Persistant Unique Zero-Config (`slavery_archives.rl`) :** Aucun serveur externe à administrer, aucun conteneur Docker requis. La base entière (7 576 nœuds, 10 061 relations) réside dans un unique fichier binaire de **0.98 Mo** inclus directement dans le dépôt Git (largement sous le plafond de 100 Mo de Devpost).
-* **Mode ReadOnly pour l'Évaluation du Jury :** Le moteur s'ouvre avec `relate.OpenReadOnly("./data/slavery_archives.rl")`, garantissant l'intégrité immuable et l'inviolabilité des archives historiques.
-* **Moteur Tripartite Intégré :**
-  * **Moteur Graphe Cypher 25** pour naviguer entre navires, voyages, captifs, ports historiques et pays modernes.
-  * **Index Vectoriel natif (`archive_vec`, 384 dimensions, Cosine similarity)** pour la recherche sémantique des récits d'époque.
-  * **Index Plein Texte natif (`archive_fts`, `entity_fts`, BM25)** pour la résolution phonétique des patronymes et toponymes anciens (*Ouidah/Whydah/Juda*, *Cap-Français/Cap-Haïtien*).
-
----
-
-## 📱 Architecture Technique du Go Embarqué FFI & Flutter
-
-L'application fonctionne selon une architecture en couches MVVM où le code Go backend s'exécute **directement dans la mémoire du processus Flutter** sans passer par un serveur cloud :
-
-```
-┌────────────────────────────────────────────────────────────────────────┐
-│               APPLICATION MOBILE FLUTTER (ANDROID / PIXEL 11)          │
-│                                                                        │
-│  ┌──────────────────────────────────────────────────────────────────┐  │
-│  │                     Couche Présentation (MVVM)                   │  │
-│  │  • Explorateur SlaveVoyages (Filtres pavillon, ports, dates)     │  │
-│  │  • Timelapse Transatlantique Animé (Middle Passage 1514–1866)    │  │
-│  │  • Mémorial des Noms Africains (Enslaved.org)                    │  │
-│  │  • Assistant GraphRAG & Tableau de Confrontation Diff            │  │
-│  │  • Visualiseur de Graphe Cypher 25 Interactif                    │  │
-│  └─────────────────────────────────┬────────────────────────────────┘  │
-│                                    │ dart:ffi (Appels C direct in-memory)
-│  ┌─────────────────────────────────▼────────────────────────────────┐  │
-│  │             MOTEUR GO EMBARQUÉ (librelateverify.so - 11.2 Mo)    │  │
-│  │                                                                  │  │
-│  │  • StartEmbeddedServer(port, dbPath)                             │  │
-│  │  • QueryVoyagesFFI(filterJSON) -> string                         │  │
-│  │  • QueryPersonsFFI(filterJSON) -> string                         │  │
-│  │  • ExecuteGraphRAGFFI(reqJSON) -> string                         │  │
-│  │                                                                  │  │
-│  │  ┌──────────────────────────────┐  ┌──────────────────────────┐  │  │
-│  │  │ RelateDB (.rl) In-Memory     │  │ Pipeline Multi-Agents ADK│  │  │
-│  │  │ 7 576 Nœuds • 10 061 Rels    │  │ Traçabilité & Diff       │  │  │
-│  │  └──────────────────────────────┘  └──────────────────────────┘  │  │
-│  └──────────────────────────────────────────────────────────────────┘  │
-└────────────────────────────────────────────────────────────────────────┘
+```text
+(:Owner)-[:OWNED_VOYAGE]->(:Voyage)<-[:COMMANDED]-(:Captain)
+(:Vessel)-[:OPERATED_VOYAGE]->(:Voyage)-[:UNDER_FLAG {imputed}]->(:Nation)
+(:Voyage)-[:EMBARKED_AT {captives, principal}]->(:Place)      // WGS-84 point + R-tree POINT INDEX
+(:Voyage)-[:DISEMBARKED_AT {captives, principal}]->(:Place)-[:IN_REGION]->(:Region)
+(:Voyage)-[:HAD_OUTCOME]->(:Outcome)
+(:Voyage)-[:EXPERIENCED_RESISTANCE]->(:Resistance)
+(:Voyage)-[:DOCUMENTED_IN]->(:ArchiveSource)
+(:Person)-[:TRAVELED_ON]->(:Voyage)                           // 66,846 direct links to TASTDB voyages
+(:Person)-[:PERSON_DOCUMENTED_IN]->(:ArchiveSource)
 ```
 
 ---
 
-## 🌊 Les 5 Piliers Inspirés de SlaveVoyages.org
+## How it uses Relate
 
-### 1. Timelapse Transatlantique Interactif (1514–1866)
-Inspiré directement de [slavevoyages.org/voyage/trans-atlantic#timelapse](https://www.slavevoyages.org/voyage/trans-atlantic#timelapse) :
-* **Simulation à 60 FPS :** Chaque navire négrier est matérialisé par un point mobile naviguant le long des routes de Bézier respectant les alizés océaniques.
-* **Code Couleur Officiel des Pavillons :**
-  * 🟢 **Portugal / Brésil** (`#16A34A`)
-  * 🔴 **Royaume-Uni** (`#DC2626`)
-  * 🔵 **France** (`#2563EB`)
-  * 🟡 **Espagne** (`#F59E0B`)
-  * 🟠 **Pays-Bas** (`#EA580C`)
-  * 🟣 **États-Unis** (`#7C3AED`)
-* **Inspection en Pleine Mer :** Un tap sur un navire en traversée active ouvre sa fiche historique complète (*Nuestra Señora de Regla*, *L'Aurore*, *The Brookes*, *São José*, *La Concorde*).
-* **Compteurs Cumulatifs en Direct :** Actualisation temps réel de l'année, du nombre cumulé d'expéditions, des captifs embarqués et des survivants débarqués.
+- **Mode:** `single file` ([`data/slavery_archives_enriched.rl`](./data/slavery_archives_enriched.rl), **75 MB** persistent `.rl` bundle used by the desktop app; the original [`data/slavery_archives.rl`](./data/slavery_archives.rl) baseline is retained for reproducible source imports).
+- **Why this mode:**
+  - **Embedded database:** The `.rl` file opens **in-process** in read-only mode via `dart:ffi` → Go (`cmd/embedded`) → official Relate Go client → native Relate engine.
+- **Agent orchestration and local answers:** Google ADK Go runs in-process over the Relate connection. The Go agent retrieves evidence, connects source records and graph paths, and calls Gemma through the native LiteRT-LM C API. Flutter handles model installation and presents the answer; it does not query or generate the answer itself. No remote model is configured.
+  - **Inspectable by judges:** The enriched bundle is committed at `data/slavery_archives_enriched.rl`; judges can inspect it with `relate info` or query it without starting a server.
+- **What the graph models (`relate info -d data/slavery_archives.rl`):**
+  - **186,861 nodes:** `Person` (67,463), `Voyage` (36,108 — 100% of TASTDB 2020), `ArchiveSource` (35,083), `Captain` (18,871), `Vessel` (17,078), `Owner` (10,872), `Place` (802 geocoded ports), `Variable` (274 SPSS codebook definitions), `Outcome` (194), `Region` (93), `Nation` (10), `BroadRegion` (7), `Resistance` (6).
+  - **827,778 relationships** & **25 native indexes** (8 `FULLTEXT` BM25 indexes, 1 WGS-84 `POINT` index `place_loc_idx`, 14 `RANGE` indexes, 2 `LOOKUP` indexes).
 
-### 2. Base de Données Transatlantique (Database Explorer)
-* Moteur de recherche et de pagination sur 2 512 expéditions répertoriées.
-* Filtres combinatoires : pavillons nationaux, ports d'embarquement (*Ouidah, Gorée, Bonny, Luanda, Elmina*), ports de débarquement (*Cap-Français, La Havane, Salvador da Bahia, Kingston, Charleston*), plage d'années (1500–1867).
+### Architecture (Go ADK, Relate and local Gemma in-process)
 
-### 3. Registre des Noms Africains & Biographies (Enslaved.org)
-* Restitution de l'identité originale des individus (*Amina, Kwame, Kofi, Zola, Fatou, Ayodele*).
-* Rôles, ethnonymes d'origine (*Yoruba, Igbo, Ashanti, Fante, Hausa, Kongo*), âges, taille et lien vers les expéditions de déportation.
-
-### 4. Moteur GraphRAG & Audit d'Assertions Historiques
-* Requêtage en langage naturel confrontant les affirmations historiques aux faits cryptographiquement prouvés par RelateDB.
-* Tableau comparatif Diff montrant dimension par dimension les concordances et contradictions.
-
-### 5. Explorateur de Graphe Cypher 25
-* Canvas interactif visualisant le réseau de relations entre navires, expéditions, lieux historiques, pays modernes et archives.
-* Expansion dynamique en 1 tap (`+ Déployer le Voisinage (25 Nœuds)`).
-
----
-
-## 🔬 Démonstration des 4 Cas Clés du Hackathon
-
-| Cas Démo | Affirmation Historique Testée | Verdict | Preuve & Explication Archivistique |
-| :--- | :--- | :---: | :--- |
-| **Cas 1 • Vérifié (SlaveVoyages)** | *"En 1784, le navire négrier L'Aurore a débarqué 308 captifs à Cap-Français après être parti de Ouidah"* | <span style="color:#10B981">**VERIFIED**</span> | Registre `[RelateDB: ar_30001]`. 350 embarqués, 308 débarqués, mortalité de 12.0 %, capitaine De La Vergnier. |
-| **Cas 2 • Contredit (Preuve Négative)** | *"En 1792, le navire La Concorde a débarqué 450 captifs à la Barbade"* | <span style="color:#F43F5E">**CONTRADICTED**</span> | Anachronisme et port erroné : *La Concorde* a opéré en 1717 à Cap-Français/Martinique et non en 1792 à la Barbade. |
-| **Cas 3 • Nuancé (Biais Colonial)** | *"Entre 1820 et 1830, les registres coloniaux sous-estiment les débarquements illégaux de captifs à Cuba et au Brésil"* | <span style="color:#F59E0B">**VERIFIED**</span> | Note historiographique : alerte formelle sur la fraude douanière dissimulant la traite clandestine post-1815. |
-| **Cas 4 • GraphRAG Biographique** | *"Qui était Olaudah Equiano et quel navire a-t-il côtoyé ?"* | <span style="color:#06B6D4">**GRAPHRAG**</span> | Traversée multi-sauts reliant *Olaudah Equiano* (Igbo) à son affranchissement en 1766, son récit autobiographique et le réseau abolitionniste londonien. |
-
----
-
-## 🕸️ Ontologie du Graphe Historique (Cypher 25)
-
-```
-(:Vessel)-[:OPERATED_VOYAGE]->(:Voyage)
-(:Voyage)-[:EMBARKED_AT]->(:HistoricalPlace)
-(:Voyage)-[:DISEMBARKED_AT]->(:HistoricalPlace)
-(:HistoricalPlace)-[:CORRESPONDS_TO]->(:ModernCountry)
-(:Person)-[:TRAVELED_ON]->(:Voyage)
-(:Person|:Voyage|:Vessel)-[:DOCUMENTED_IN]->(:ArchiveRecord)
-```
-
-```cypher
--- Schéma Cypher 25 & Indexation
-CREATE CONSTRAINT voyage_id IF NOT EXISTS FOR (vy:Voyage) REQUIRE vy.id IS UNIQUE;
-CREATE CONSTRAINT person_id IF NOT EXISTS FOR (p:Person) REQUIRE p.id IS UNIQUE;
-CREATE CONSTRAINT vessel_id IF NOT EXISTS FOR (v:Vessel) REQUIRE v.id IS UNIQUE;
-
-CREATE FULLTEXT INDEX archive_fts IF NOT EXISTS FOR (a:ArchiveRecord) ON EACH [a.title, a.content];
-CREATE VECTOR INDEX archive_vec IF NOT EXISTS FOR (a:ArchiveRecord) ON (a.embedding)
-OPTIONS {indexConfig: {`vector.dimensions`: 384, `vector.similarity_function`: 'cosine'}};
+```text
+┌──────────────────────────────────────────────────────────────────────────────┐
+│           FLUTTER DESKTOP APP (macOS arm64 • Windows x64 • Linux)            │
+│                                                                              │
+│  ┌────────────────────────────────────┐   ┌────────────────────────────────┐ │
+│  │ 5 Desktop Workspaces + Sidebar     │   │ Model setup + answer display   │ │
+│  │ • Voyages Explorer (36,108)        │   │ • gemma-4-E2B-it.litertlm      │ │
+│  │ • Atlantic Timelapse (1514–1866)   │   │ • flutter_edge_ai + LiteRT-LM  │ │
+│  │ • African Names Memorial (67,463)  │   │   (Metal / D3D12 / Vulkan/CPU) │ │
+│  │ • Gemma 4 Agent, Audit & BM25      │   │ • Local Gemma model files      │ │
+│  │ • Interactive Cypher Graph         │   └───────────────┬────────────────┘ │
+│  └─────────────────┬──────────────────┘                   │                  │
+│                    └──────────────────┬───────────────────┘                  │
+│                                       │ dart:ffi (in-memory C-ABI calls)     │
+│  ┌────────────────────────────────────▼────────────────────────────────────┐ │
+│  │     EMBEDDED GO ENGINE (cmd/embedded -> librelateverify.{dylib,dll,so}) │ │
+│  │  • Google ADK Go retrieval agent + Relate graph tools                   │ │
+│  │  • Local Gemma through LiteRT-LM C API, called by Go                    │ │
+│  │  • Connected archive search, claim checks, paths, and nearby ports      │ │
+│  │  • Official Go Client: github.com/relatedb/relate/clients/go v1.5.0     │ │
+│  ├─────────────────────────────────────────────────────────────────────────┤ │
+│  │      NATIVE RELATE ENGINE (librelate_ffi • Read-Only .rl Bundle)        │ │
+│  │  • slavery_archives.rl (186,861 nodes • 827,778 rels • Cypher 25)       │ │
+│  └─────────────────────────────────────────────────────────────────────────┘ │
+└──────────────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## 🚀 Guide de Démarrage Rapide
+## Setup and run
 
-### Option A : Lancer l'Application Mobile sur Android (Recommandé)
-1. **Prérequis :** Flutter 3.47+ et un appareil Android connecté via USB (mode Débogage activé) ou un émulateur.
-2. **Exécuter :**
+### A. Inspect & query the Relate `.rl` store in 30 seconds (CLI, zero build)
 ```bash
-cd mobile
-flutter run
-```
-*L'application extrait automatiquement la base `slavery_archives.rl` depuis ses assets et initialise le moteur Go embarqué via FFI.*
+# 1. Install Relate CLI (macOS / Linux)
+curl -sSfL https://relatedb.ai/install.sh | bash
 
-### Option B : Lancer le Serveur Web Autonome Go
-1. **Prérequis :** Go 1.22+.
-2. **Compiler et exécuter :**
+# 2. Inspect store metadata (186,861 nodes • 827,778 relationships • 25 indexes)
+relate info -d data/slavery_archives.rl
+
+# 3. Run a Cypher 25 SHORTEST path query connecting La Concorde's captain (1717) to the Royal African Company
+relate --read-only -d data/slavery_archives.rl "
+MATCH p = SHORTEST 1 (a:Captain {name:'Dosset, Pierre'})
+          -[:COMMANDED|OWNED_VOYAGE|OPERATED_VOYAGE]-+
+          (b:Owner {name:'Royal African Company'})
+RETURN length(p) AS hops, [n IN nodes(p) | coalesce(n.name, toString(n.voyageId))] AS path"
+```
+
+### B. Launch the Native Desktop App (macOS, Linux, or Windows)
+**Prerequisites:** Go `>=1.26.10`, Flutter SDK `>=3.44.0` (with desktop target enabled), and standard C/C++ toolchain (Xcode 16+ on macOS `14.0+`, `clang cmake ninja-build libgtk-3-dev lld` on Linux, or Visual Studio C++ Desktop workload on Windows). **No API keys or Hugging Face tokens needed** (`litert-community/gemma-4-E2B-it-litert-lm` is Apache 2.0 ungated and auto-installs via `flutter_edge_ai` if not pre-staged).
+
 ```bash
-go build -o bin/relateverify ./cmd/relateverify
-./bin/relateverify serve
-```
-3. Ouvrez votre navigateur sur **`http://localhost:8080`**.
+# Optional: pre-stage Gemma 4 E2B (.litertlm) offline into data/models/
+make setup-model
 
-### Option C : Lancer la Suite de Tests Automatisés
+# Build Go+RelateFFI desktop library & launch Flutter Desktop:
+make run-macos     # on macOS (Apple Silicon)
+# or: make run-linux
+# or: make run-windows
+```
+
+### C. Run the Go Integration Tests & 60-Claim Benchmark
 ```bash
-# Tests unitaires et d'intégration Go
-go test -v ./...
-
-# Tests de l'application mobile Flutter
-cd mobile && flutter test
+make test   # Runs Cypher 25, FULLTEXT, SHORTEST, and WGS-84 POINT tests on data/slavery_archives.rl
+make eval   # Runs the 60-claim verification benchmark
 ```
 
 ---
 
-## 🌐 Documentation des Endpoints API
+## Where the data lives
 
-| Méthode | Endpoint | Description |
-| :--- | :--- | :--- |
-| `GET` | `/` | Portail web complet embarqué (`//go:embed`). |
-| `GET` | `/api/health` | Statut du moteur, nombre de nœuds, latence et mode `ReadOnly`. |
-| `GET` | `/api/voyages` | Liste filtrée des expéditions (recherche, pavillon, ports, années). |
-| `GET` | `/api/persons` | Registre des noms africains et figures biographiques. |
-| `GET` | `/api/routes` | Flux géospatiaux agrégés entre ports d'embarquement et de débarquement. |
-| `GET` | `/api/stats/timeline` | Métriques historiques annuelles (1514–1866). |
-| `POST` | `/api/graphrag` | Requête en langage naturel avec réponse synthétisée et chemin de graphe. |
-| `POST` | `/api/verify` | Audit synchrone d'une assertion avec table Diff. |
-| `GET` | `/api/verify/stream?q={assertion}` | Flux Server-Sent Events (SSE) en direct émettant étapes, graphe et verdict. |
-| `GET` | `/api/graph/expand/{id}` | Expansion dynamique du voisinage d'un nœud dans le graphe. |
+- **Persistent Relate stores:** [`data/slavery_archives_enriched.rl`](./data/slavery_archives_enriched.rl) (75 MB desktop graph) and [`data/slavery_archives.rl`](./data/slavery_archives.rl) (baseline source graph).
+- **Reproducible store builder:** [`scripts/build_relate_store.py`](./scripts/build_relate_store.py) (`make build-store`).
+- **Held-out benchmark:** [`eval/claims.jsonl`](./eval/claims.jsonl) + [`cmd/eval/main.go`](./cmd/eval/main.go).
+- **MCP config for external coding agents:** [`.mcp.json`](./.mcp.json) (`relate serve --database ./data/slavery_archives.rl --read-only --mcp stdio`).
 
 ---
 
-## 🎨 Maquette Figma Officielle
+## Quantitative Benchmark (`make eval`)
 
-La maquette haute-fidélité interactive du projet est consultable sur Figma :  
-🔗 **[Maquette Figma RelateVerify](https://www.figma.com/design/UzGwpYiaR3ENokgleh2BsE)**
+Evaluated on **60 held-out claims** in [`eval/claims.jsonl`](./eval/claims.jsonl) comparing **RelateVerify's Connected-Graph Verifier** against a **Flat Full-Text RAG Baseline** (BM25 keyword retrieval without multi-hop edge verification):
+
+| Category | Cases | Relate Connected-Graph Verifier | Flat Full-Text Baseline |
+| :--- | :---: | :---: | :---: |
+| **Exact TASTDB Voyages** (`SUPPORTED`) | 20 | **20 / 20** | 20 / 20 |
+| **Perturbed Multi-Attribute Hallucinations** (`REFUTED`) | 20 | **20 / 20** | 0 / 20 |
+| **Biographical & Methodological Claims** (`SUPPORTED`) | 10 | **10 / 10** | 10 / 10 |
+| **Fabricated Non-Existent Ships** (`UNVERIFIED`) | 10 | **10 / 10** | 0 / 10 |
+| **Overall Accuracy** | **60** | **60 / 60 (100.0%)** | **30 / 60 (50.0%)** |
+| **False-`VERIFIED` Rate on Hallucinations** | — | **0 / 30 (0.0%)** | **30 / 30 (100.0%)** |
 
 ---
 
-## ⚖️ Éthique de la Recherche & Licence
+## Project Structure
 
-Ce projet est sous licence **Apache 2.0**. Développé dans le cadre du **Hackathon Relate by Neo4j 2026**.  
-Les données utilisées proviennent de programmes scientifiques ouverts :
-* *Trans-Atlantic Slave Trade Database* ([SlaveVoyages.org](https://www.slavevoyages.org))
-* *Enslaved: Peoples of the Historical Slave Trade* ([Enslaved.org](https://enslaved.org))
-* *The Interesting Narrative of the Life of Olaudah Equiano* (1789)
+```text
+.
+├── AGENTS.md                  # Architecture rules & developer reference
+├── LICENSE                    # Apache 2.0 License
+├── Makefile                   # Desktop FFI build, model setup, test & benchmark targets
+├── .mcp.json                  # Read-only Relate MCP server config for AI coding agents
+├── data/
+│   ├── slavery_archives.rl    # Persistent Relate v1.5 single-file graph (27.03 MB)
+│   ├── slave-voyages-ports.csv
+│   └── codebook_2019_sections.json
+├── cmd/
+│   ├── embedded/main.go       # Go C-ABI FFI library linked into macOS, Windows & Linux
+│   └── eval/main.go           # 60-claim verification benchmark runner
+├── internal/
+│   ├── store/                 # Official Relate Go client pool + Cypher 25 queries
+│   └── agents/                # In-process claim parser, multi-hop verifier & agent router
+├── eval/claims.jsonl          # 60 held-out historical test claims
+├── scripts/
+│   ├── build_relate_store.py  # Streaming CSV -> `relate import` store builder
+│   └── generate_eval.py       # Benchmark generator
+└── desktop/                   # Native macOS, Windows & Linux Flutter Desktop app (0 HTTP)
+    ├── lib/core/ffi/          # Pure `dart:ffi` bindings to Go + RelateFFI (.dylib/.dll/.so)
+    ├── lib/core/ai/           # Local model installation + Go agent answer flow
+    └── lib/ui/features/       # Desktop sidebar + Voyages, Routes, Names, Agent/Audit, Graph
+```
 
-Ce projet s'engage contre l'effacement mémoriel et la désinformation historique en alliant la rigueur des bases de données orientées graphes à l'intelligence artificielle souveraine.
+---
+
+## Limitations, Data Licenses & AI Disclosure
+
+- **Limitations:** TASTDB covers 36,108 documented voyages; unintercepted clandestine voyages whose manifests were destroyed remain unrecorded. First-person biographical syntheses (8 landmark records such as *Equiano*, *Amistad*, *Zong*, *Brookes*, *Clotilda / Kossola*, *Mary Prince*, *Baquaqua*) are explicitly tagged `isCurated = true` to distinguish them from raw TASTDB and Mixed Commission rows (`isCurated = false`).
+- **Data attribution & licenses:** Underlying historical records come from [SlaveVoyages.org](https://www.slavevoyages.org) (TASTDB 2020 & African Names Database, **CC BY-NC 4.0** for scholarly/educational non-commercial use) and public-domain autobiographies. Source code in this repository is licensed under **Apache 2.0** ([`LICENSE`](./LICENSE)).
+- **Third-party & AI tools disclosure (Official Rules §§ 3–4):** Uses Google ADK Go v2.9.0 for in-process retrieval orchestration, Relate v1.5.0, Flutter Desktop, and `flutter_edge_ai` + `flutter_edge_ai_litertlm` with Google Gemma 4 E2B (`gemma-4-E2B-it.litertlm`, Apache 2.0). The response model runs locally; ADK does not call a hosted model in this application. Coding assistants were used during development; they do not run in the end-user application.
