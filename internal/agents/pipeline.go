@@ -61,8 +61,15 @@ func NewPipeline(s *store.RelateStore) *Pipeline {
 					yield(nil, retrieveErr)
 					return
 				}
+				// A statement nothing corroborates is answered by the engine
+				// itself: a model asked to rephrase it tends to restate the
+				// statement as if it were established.
+				unverified := pack.Verdict == "UNVERIFIED"
+				if unverified && IsFrenchQuestion(question) {
+					pack.FallbackSummary = "Non vérifié : aucun registre ni aucun chemin de la base Relate embarquée ne corrobore cette affirmation."
+				}
 				answer := pack.FallbackSummary
-				if p.localModel.isReady() {
+				if p.localModel.isReady() && !unverified {
 					prompt := groundedPrompt(question, pack)
 					responses := p.localModel.GenerateContent(ic, &model.LLMRequest{
 						Model:    p.localModel.Name(),
@@ -79,7 +86,7 @@ func NewPipeline(s *store.RelateStore) *Pipeline {
 									generated.WriteString(part.Text)
 								}
 							}
-							if text := strings.TrimSpace(generated.String()); text != "" {
+							if text := plainText(generated.String()); text != "" {
 								answer = text
 							}
 						}
@@ -139,17 +146,31 @@ type AgentContextPack struct {
 // facts only, in the language of the question.
 func groundedPrompt(question string, pack *AgentContextPack) string {
 	if IsFrenchQuestion(question) {
-		return "Tu aides à explorer une archive historique. Réponds en français." +
-			" Donne une réponse courte et nuancée. Utilise uniquement les faits ci-dessous. " +
-			"Signale les incertitudes et les limites de la source. N'invente aucun nom, chiffre ou date.\n\n" +
+		return "Tu aides à explorer une archive historique. Réponds en français, en texte simple sans Markdown, en quatre phrases au plus. " +
+			"Utilise uniquement les faits ci-dessous ; n'invente aucun nom, chiffre ou date. " +
+			"Si les faits signalent une réserve ou une estimation, mentionne-la en une phrase ; sinon ne commente pas la source.\n\n" +
 			"QUESTION\n" + question + "\n\nFAITS RELATE DB\n" + pack.FactsContext +
 			"\n\nRÉSUMÉ DE SECOURS\n" + pack.FallbackSummary
 	}
-	return "You help explore a historical archive. Answer in English." +
-		" Give a short, nuanced answer. Use only the facts below. " +
-		"Point out uncertainties and the limits of the source. Do not invent any name, figure or date.\n\n" +
+	return "You help explore a historical archive. Answer in English, in plain text without Markdown, in at most four sentences. " +
+		"Use only the facts below; do not invent any name, figure or date. " +
+		"If the facts state a caveat or an estimate, mention it in one sentence; otherwise do not comment on the source.\n\n" +
 		"QUESTION\n" + question + "\n\nRELATE DB FACTS\n" + pack.FactsContext +
 		"\n\nFALLBACK SUMMARY\n" + pack.FallbackSummary
+}
+
+var reMarkdownBullet = regexp.MustCompile(`(?m)^(\s*)[*-]\s+`)
+
+// plainText removes the Markdown emphasis and bullets a model may still write,
+// since the answer is displayed as plain text.
+func plainText(answer string) string {
+	answer = reMarkdownBullet.ReplaceAllString(answer, "$1• ")
+	for _, mark := range []string{"**", "__", "`"} {
+		answer = strings.ReplaceAll(answer, mark, "")
+	}
+	// What is left of "*" after bullets and bold is emphasis around a word.
+	answer = strings.ReplaceAll(answer, "*", "")
+	return strings.TrimSpace(answer)
 }
 
 var (
@@ -345,7 +366,7 @@ func (p *Pipeline) retrieveForAgentCore(ctx context.Context, question string) (*
 				Question:        q,
 				ToolUsed:        "find_nearby_ports (Relate WGS-84 POINT INDEX)",
 				Cypher:          cypher,
-				FactsContext:    fmt.Sprintf("Ports within 450 km of %s:\n%s", label, strings.Join(lines, "\n")),
+				FactsContext:    fmt.Sprintf("The place named in the question is recorded as %s. Ports within 450 km of it:\n%s", label, strings.Join(lines, "\n")),
 				FallbackSummary: fmt.Sprintf("Ports within 450 km of %s (Relate POINT INDEX): %s", label, strings.Join(lines, "; ")),
 				Verdict:         "SPATIAL_MATCH",
 				Citations:       []string{"place_loc_idx (WGS-84)"},

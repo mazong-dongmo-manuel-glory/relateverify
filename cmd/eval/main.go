@@ -125,7 +125,7 @@ func main() {
 	elapsed := time.Since(start)
 	n := len(cases)
 	fmt.Printf("\n====================================================================\n")
-	fmt.Printf(" RelateVerify Benchmark on %s (%d held-out claims)\n", *dbPath, n)
+	fmt.Printf(" RelateVerify Benchmark on %s (%d test claims)\n", *dbPath, n)
 	fmt.Printf("====================================================================\n")
 	fmt.Printf("  Relate Connected-Graph Verifier : %2d / %2d (%.1f%%) • False-VERIFIED on hallucinations: %d\n",
 		graphCorrect, n, 100*float64(graphCorrect)/float64(n), falseVerifiedGraph)
@@ -133,7 +133,17 @@ func main() {
 		flatCorrect, n, 100*float64(flatCorrect)/float64(n), falseVerifiedFlat)
 	fmt.Printf("  Total wall time                 : %v (avg %.1f ms/claim)\n", elapsed.Round(time.Millisecond), float64(elapsed.Milliseconds())/float64(n))
 	fmt.Printf("--------------------------------------------------------------------\n")
-	for _, cat := range []string{"exact_voyage", "perturbed_hallucination", "biographical_narrative", "fabricated"} {
+	// Categories are listed in the order the claims file introduces them, so
+	// the rows always add up to the totals above.
+	var categories []string
+	listed := map[string]bool{}
+	for _, c := range cases {
+		if !listed[c.Category] {
+			listed[c.Category] = true
+			categories = append(categories, c.Category)
+		}
+	}
+	for _, cat := range categories {
 		g := byCatGraph[cat]
 		fl := byCatFlat[cat]
 		fmt.Printf("  %-26s | Relate Graph: %2d/%-2d | Flat FTS: %2d/%-2d\n", cat, g[0], g[1], fl[0], fl[1])

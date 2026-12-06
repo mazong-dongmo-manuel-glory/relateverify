@@ -8,6 +8,8 @@ import '../../../data/services/api_service.dart';
 import '../../presentation/app_language.dart';
 import '../../presentation/public_labels.dart';
 import '../../theme/app_theme.dart';
+import 'cypher_console.dart';
+import 'relate_trace.dart';
 
 class GraphRAGScreen extends StatefulWidget {
   final String? initialQuery;
@@ -27,7 +29,7 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
   final TextEditingController _auditController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
 
-  // 0 = Questions, 1 = vérification d’informations, 2 = recherche dans les archives
+  // 0 = questions, 1 = fact check, 2 = archive search, 3 = Cypher console
   int _activeTab = 0;
 
   // Agent chat turns
@@ -283,6 +285,7 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
                       _tabBtn(0, 'Questions'),
                       _tabBtn(1, tr('Fact check', 'Vérification')),
                       _tabBtn(2, 'Archives'),
+                      _tabBtn(3, 'Cypher'),
                     ],
                   ),
                 ),
@@ -291,6 +294,7 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
                 if (_activeTab == 0) _buildAgentSection(),
                 if (_activeTab == 1) _buildAuditSection(),
                 if (_activeTab == 2) _buildSearchSection(),
+                if (_activeTab == 3) const CypherConsole(),
               ],
             ),
           ),
@@ -632,6 +636,8 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
                   .map(
                     (node) => ActionChip(
                       visualDensity: VisualDensity.compact,
+                      backgroundColor: AppTheme.surfaceBg,
+                      side: const BorderSide(color: AppTheme.borderCol),
                       avatar: Icon(
                         Icons.account_tree_outlined,
                         size: 14,
@@ -698,6 +704,13 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
               }).toList(),
             ),
           ],
+          if (!turn.isStreaming)
+            RelateTrace(
+              tool: turn.toolUsed,
+              cypher: [turn.cypher],
+              paths: turn.graphPaths,
+              elapsedMs: turn.graphMs,
+            ),
         ],
       ),
     );
@@ -726,6 +739,9 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
                   selected: sel,
                   selectedColor: AppTheme.crimsonAccent,
                   backgroundColor: AppTheme.surfaceBg,
+                  side: BorderSide(
+                    color: sel ? AppTheme.crimsonAccent : AppTheme.borderCol,
+                  ),
                   onSelected: (_) {
                     setState(() {
                       _selectedPresetIndex = i;
@@ -825,6 +841,11 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
                 ],
               ],
             ),
+          ),
+          RelateTrace(
+            cypher: v.cypherQueries,
+            paths: v.graphPaths,
+            elapsedMs: v.executionMs,
           ),
           if (v.diffTable.isNotEmpty) ...[
             const SizedBox(height: 10),
@@ -1000,6 +1021,10 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
                   ),
                   selected: sel,
                   selectedColor: AppTheme.crimsonAccent,
+                  backgroundColor: AppTheme.surfaceBg,
+                  side: BorderSide(
+                    color: sel ? AppTheme.crimsonAccent : AppTheme.borderCol,
+                  ),
                   onSelected: (_) {
                     setState(() => _selectedEntityFilter = f['id']!);
                     _runSearch();
