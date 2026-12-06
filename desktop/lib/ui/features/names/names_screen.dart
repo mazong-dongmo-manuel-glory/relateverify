@@ -4,6 +4,7 @@ import '../../../data/models/graphrag.dart';
 import '../../../data/models/person.dart';
 import '../../../data/services/api_service.dart';
 import '../../theme/app_theme.dart';
+import '../../presentation/app_language.dart';
 import '../../presentation/public_labels.dart';
 import '../../presentation/result_pager.dart';
 
@@ -37,14 +38,19 @@ class _NamesScreenState extends State<NamesScreen> {
   // labels written in the registers (Lucumi, Carabali, Gangá…), not modern
   // ethnonyms, which those registers do not use.
   static const List<_PersonFilter> _filters = [
-    _PersonFilter('Tous'),
-    _PersonFilter('Personnes libérées', role: 'liberated_african'),
+    _PersonFilter('All', fr: 'Tous'),
     _PersonFilter(
-      'Parcours détaillés',
+      'Liberated people',
+      fr: 'Personnes libérées',
+      role: 'liberated_african',
+    ),
+    _PersonFilter(
+      'Detailed life paths',
+      fr: 'Parcours détaillés',
       role: 'abolitionist_author,survivor_narrator,rebel_leader',
     ),
-    _PersonFilter('Capitaines', role: 'captain'),
-    _PersonFilter('Armateurs', role: 'owner'),
+    _PersonFilter('Captains', fr: 'Capitaines', role: 'captain'),
+    _PersonFilter('Vessel owners', fr: 'Armateurs', role: 'owner'),
     _PersonFilter('Lucumi', ethnonym: 'Lucumi'),
     _PersonFilter('Congo', ethnonym: 'Congo'),
     _PersonFilter('Carabali', ethnonym: 'Carabali'),
@@ -103,7 +109,10 @@ class _NamesScreenState extends State<NamesScreen> {
       setState(() {
         _persons = [];
         _isLoading = false;
-        _notice = 'Les notices ne sont pas disponibles pour le moment.';
+        _notice = tr(
+          'The records are not available at the moment.',
+          'Les notices ne sont pas disponibles pour le moment.',
+        );
       });
     }
   }
@@ -165,8 +174,11 @@ class _NamesScreenState extends State<NamesScreen> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      const Text(
-                        'Aucun lien supplémentaire n’a été retrouvé pour ce nom dans les archives consultées.',
+                      Text(
+                        tr(
+                          'No further link was found for this name in the archives consulted.',
+                          'Aucun lien supplémentaire n’a été retrouvé pour ce nom dans les archives consultées.',
+                        ),
                       ),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -178,13 +190,18 @@ class _NamesScreenState extends State<NamesScreen> {
                                 widget.onAskGraphRAG!(name);
                               },
                               icon: const Icon(Icons.hub_outlined, size: 16),
-                              label: const Text('Explorer avec le graphe'),
+                              label: Text(
+                                tr(
+                                  'Explore with the graph',
+                                  'Explorer avec le graphe',
+                                ),
+                              ),
                             )
                           else
                             const SizedBox.shrink(),
                           TextButton(
                             onPressed: () => Navigator.pop(dialogContext),
-                            child: const Text('Fermer'),
+                            child: Text(tr('Close', 'Fermer')),
                           ),
                         ],
                       ),
@@ -219,12 +236,25 @@ class _NamesScreenState extends State<NamesScreen> {
                       Text(
                         [
                           if (person.originEthnonym.isNotEmpty)
-                            'Origine mentionnée : ${PublicLabels.origin(person.originEthnonym)}',
-                          if (person.age > 0) 'Âge indiqué : ${person.age} ans',
+                            tr(
+                              'Recorded origin: ${PublicLabels.origin(person.originEthnonym)}',
+                              'Origine mentionnée : ${PublicLabels.origin(person.originEthnonym)}',
+                            ),
+                          if (person.age > 0)
+                            tr(
+                              'Recorded age: ${person.age}',
+                              'Âge indiqué : ${person.age} ans',
+                            ),
                           if (person.shipName.isNotEmpty)
-                            'Navire : ${PublicLabels.vessel(person.shipName)}',
+                            tr(
+                              'Vessel: ${PublicLabels.vessel(person.shipName)}',
+                              'Navire : ${PublicLabels.vessel(person.shipName)}',
+                            ),
                           if (person.voyageId.isNotEmpty)
-                            'Voyage : ${person.voyageId}',
+                            tr(
+                              'Voyage: ${person.voyageId}',
+                              'Voyage : ${person.voyageId}',
+                            ),
                         ].join('\n'),
                         style: const TextStyle(
                           fontSize: 11,
@@ -234,7 +264,10 @@ class _NamesScreenState extends State<NamesScreen> {
                     ],
                     const SizedBox(height: 4),
                     Text(
-                      '${graph.edges.length} liens documentés • ${graph.nodes.length} notices associées',
+                      tr(
+                        '${graph.edges.length} documented links • ${graph.nodes.length} related records',
+                        '${graph.edges.length} liens documentés • ${graph.nodes.length} notices associées',
+                      ),
                       style: const TextStyle(
                         color: AppTheme.inkSecondary,
                         fontSize: 12,
@@ -316,7 +349,7 @@ class _NamesScreenState extends State<NamesScreen> {
                                   ),
                                 ),
                                 subtitle: Text(
-                                  '${PublicLabels.entityType(node.label)}${node.details.entries.where((e) => e.value != null && e.value.toString().isNotEmpty && !RegExp(r'(id|uuid|element|latitude|longitude|point)', caseSensitive: false).hasMatch(e.key)).take(3).map((e) => ' • ${_detailLabel(e.key)} : ${_detailValue(e.key, e.value)}').join()}',
+                                  '${PublicLabels.entityType(node.label)}${node.details.entries.where((e) => e.value != null && e.value.toString().isNotEmpty && !RegExp(r'(id|uuid|element|latitude|longitude|point)', caseSensitive: false).hasMatch(e.key)).take(3).map((e) => ' • ${_detailLabel(e.key)}${tr(':', ' :')} ${_detailValue(e.key, e.value)}').join()}',
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -330,7 +363,7 @@ class _NamesScreenState extends State<NamesScreen> {
                       alignment: Alignment.centerRight,
                       child: TextButton(
                         onPressed: () => Navigator.pop(dialogContext),
-                        child: const Text('Fermer'),
+                        child: Text(tr('Close', 'Fermer')),
                       ),
                     ),
                   ],
@@ -346,25 +379,25 @@ class _NamesScreenState extends State<NamesScreen> {
   String _formatCount(int n) {
     return n.toString().replaceAllMapped(
       RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-      (m) => '${m[1]} ',
+      (m) => '${m[1]}${tr(',', ' ')}',
     );
   }
 
   String _detailLabel(String key) {
     switch (key.toLowerCase()) {
       case 'flag':
-        return 'Pavillon';
+        return tr('Flag', 'Pavillon');
       case 'name':
-        return 'Nom';
+        return tr('Name', 'Nom');
       case 'shipname':
-        return 'Navire';
+        return tr('Vessel', 'Navire');
       case 'yearam':
       case 'yeardep':
-        return 'Année';
+        return tr('Year', 'Année');
       case 'ethnonym':
-        return 'Origine mentionnée';
+        return tr('Recorded origin', 'Origine mentionnée');
       case 'title':
-        return 'Titre du document';
+        return tr('Document title', 'Titre du document');
       default:
         return key
             .replaceAllMapped(
@@ -400,9 +433,9 @@ class _NamesScreenState extends State<NamesScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // 1. Editorial Header (Figma 2:103)
-            const Text(
-              'Personnes et parcours',
-              style: TextStyle(
+            Text(
+              tr('People and life paths', 'Personnes et parcours'),
+              style: const TextStyle(
                 fontFamily: 'serif',
                 fontSize: 20,
                 fontWeight: FontWeight.w600,
@@ -413,8 +446,11 @@ class _NamesScreenState extends State<NamesScreen> {
             const SizedBox(height: 3),
             Text(
               _totalPersons > 0
-                  ? '${_formatCount(_totalPersons)} ${_selectedFilter == _filters.first && _appliedSearch.isEmpty ? 'personnes nommées dans les archives' : 'notices correspondent à cette sélection'}'
-                  : 'Des parcours individuels préservés dans les archives',
+                  ? '${_formatCount(_totalPersons)} ${_selectedFilter == _filters.first && _appliedSearch.isEmpty ? tr('people named in the archives', 'personnes nommées dans les archives') : tr('records match this selection', 'notices correspondent à cette sélection')}'
+                  : tr(
+                      'Individual life paths preserved in the archives',
+                      'Des parcours individuels préservés dans les archives',
+                    ),
               style: const TextStyle(
                 fontSize: 11,
                 color: AppTheme.inkSecondary,
@@ -448,15 +484,18 @@ class _NamesScreenState extends State<NamesScreen> {
                         fontSize: 12,
                         color: AppTheme.inkPrimary,
                       ),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         isDense: true,
                         contentPadding: EdgeInsets.zero,
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
                         focusedBorder: InputBorder.none,
                         fillColor: Colors.transparent,
-                        hintText: 'Rechercher un nom, une histoire…',
-                        hintStyle: TextStyle(
+                        hintText: tr(
+                          'Search for a name, a story…',
+                          'Rechercher un nom, une histoire…',
+                        ),
+                        hintStyle: const TextStyle(
                           color: AppTheme.inkSecondary,
                           fontSize: 12,
                         ),
@@ -549,7 +588,11 @@ class _NamesScreenState extends State<NamesScreen> {
                   border: Border.all(color: AppTheme.borderCol),
                 ),
                 child: Text(
-                  _notice ?? 'Aucune notice ne correspond à cette recherche.',
+                  _notice ??
+                      tr(
+                        'No record matches this search.',
+                        'Aucune notice ne correspond à cette recherche.',
+                      ),
                   style: const TextStyle(
                     color: AppTheme.inkSecondary,
                     fontSize: 12,
@@ -568,29 +611,46 @@ class _NamesScreenState extends State<NamesScreen> {
                     africanName: _isVoyageActor(p)
                         ? ''
                         : (p.africanName.isNotEmpty
-                              ? 'Nom d’origine : « ${p.africanName} »'
-                              : 'Autre nom non consigné dans cette notice'),
+                              ? tr(
+                                  'Original name: “${p.africanName}”',
+                                  'Nom d’origine : « ${p.africanName} »',
+                                )
+                              : tr(
+                                  'No other name recorded in this entry',
+                                  'Autre nom non consigné dans cette notice',
+                                )),
                     metadata: [
                       if (_isVoyageActor(p))
                         {
-                          'label': 'Voyages documentés',
+                          'label': tr(
+                            'Documented voyages',
+                            'Voyages documentés',
+                          ),
                           'val': _formatCount(p.voyageCount),
                         }
                       else
                         {
-                          'label': 'Origine mentionnée',
+                          'label': tr('Recorded origin', 'Origine mentionnée'),
                           'val': PublicLabels.origin(p.originEthnonym),
                         },
                       if (p.age > 0)
                         {
-                          'label': p.gender.isEmpty ? 'Âge' : 'Âge · Sexe',
+                          'label': p.gender.isEmpty
+                              ? tr('Age', 'Âge')
+                              : tr('Age · Sex', 'Âge · Sexe'),
                           'val': p.gender.isEmpty
-                              ? '${p.age} ans'
-                              : '${p.age} ans • ${PublicLabels.gender(p.gender)}',
+                              ? tr('${p.age}', '${p.age} ans')
+                              : tr(
+                                  '${p.age} • ${PublicLabels.gender(p.gender)}',
+                                  '${p.age} ans • ${PublicLabels.gender(p.gender)}',
+                                ),
                         },
                       if (p.arrivalPlace.isNotEmpty)
                         {
-                          'label': 'Navire ou lieu mentionné',
+                          'label': tr(
+                            'Vessel or place mentioned',
+                            'Navire ou lieu mentionné',
+                          ),
                           'val':
                               '${p.arrivalPlace} (${p.arrivalYear > 0 ? p.arrivalYear : "-"})',
                         },
@@ -618,29 +678,35 @@ class _NamesScreenState extends State<NamesScreen> {
                 color: AppTheme.surfaceBg,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Column(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'UNE PERSONNE, UN PARCOURS, DES SOURCES.',
-                    style: TextStyle(
+                    tr(
+                      'ONE PERSON, ONE LIFE PATH, ITS SOURCES.',
+                      'UNE PERSONNE, UN PARCOURS, DES SOURCES.',
+                    ),
+                    style: const TextStyle(
                       fontSize: 9,
                       fontWeight: FontWeight.bold,
                       color: AppTheme.crimsonAccent,
                       letterSpacing: 0.5,
                     ),
                   ),
-                  SizedBox(height: 4),
+                  const SizedBox(height: 4),
                   Text(
-                    'Les notices reflètent les informations conservées dans les documents historiques. Les lacunes des archives demeurent visibles.',
-                    style: TextStyle(
+                    tr(
+                      'The records reflect what the historical documents preserve. The gaps in the archives remain visible.',
+                      'Les notices reflètent les informations conservées dans les documents historiques. Les lacunes des archives demeurent visibles.',
+                    ),
+                    style: const TextStyle(
                       fontSize: 11,
                       color: AppTheme.inkSecondary,
                       height: 1.4,
                     ),
                   ),
-                  SizedBox(height: 6),
-                  Text(
+                  const SizedBox(height: 6),
+                  const Text(
                     'SOURCES  ·  SlaveVoyages  /  African Names Database',
                     style: TextStyle(
                       fontSize: 8,
@@ -781,9 +847,12 @@ class _NamesScreenState extends State<NamesScreen> {
                 // Explore link
                 InkWell(
                   onTap: onTapExplore,
-                  child: const Text(
-                    'Voir les sources et les liens associés  →',
-                    style: TextStyle(
+                  child: Text(
+                    tr(
+                      'See the sources and related links  →',
+                      'Voir les sources et les liens associés  →',
+                    ),
+                    style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                       color: AppTheme.crimsonAccent,
@@ -801,9 +870,13 @@ class _NamesScreenState extends State<NamesScreen> {
 
 /// A filter chip of the people directory: a role, a recorded origin, or none.
 class _PersonFilter {
-  final String label;
+  final String en;
+  final String? fr;
   final String role;
   final String ethnonym;
 
-  const _PersonFilter(this.label, {this.role = '', this.ethnonym = ''});
+  /// [fr] is omitted for origins, which are shown as the registers write them.
+  const _PersonFilter(this.en, {this.fr, this.role = '', this.ethnonym = ''});
+
+  String get label => tr(en, fr ?? en);
 }

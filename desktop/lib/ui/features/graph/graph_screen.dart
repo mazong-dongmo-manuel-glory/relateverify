@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../data/models/graphrag.dart';
 import '../../../data/services/api_service.dart';
 import '../../theme/app_theme.dart';
+import '../../presentation/app_language.dart';
 import '../../presentation/public_labels.dart';
 
 class GraphScreen extends StatefulWidget {
@@ -80,9 +81,14 @@ class _GraphScreenState extends State<GraphScreen> {
   Future<void> _loadInitialGraph() => _loadGraph(
     () => _api.searchGraph('Aurore', limit: 18),
     reset: true,
-    emptyNotice:
-        'Aucun résultat trouvé. Essayez un nom, un navire ou un port précis.',
-    errorNotice: 'Les liens ne sont pas disponibles pour le moment.',
+    emptyNotice: tr(
+      'No result found. Try a specific name, vessel or port.',
+      'Aucun résultat trouvé. Essayez un nom, un navire ou un port précis.',
+    ),
+    errorNotice: tr(
+      'The links are not available at the moment.',
+      'Les liens ne sont pas disponibles pour le moment.',
+    ),
   );
 
   Future<void> _searchEntity(String query) async {
@@ -91,9 +97,14 @@ class _GraphScreenState extends State<GraphScreen> {
     await _loadGraph(
       () => _api.searchGraph(q, limit: 20),
       reset: true,
-      emptyNotice:
-          'Aucun résultat pour « $q ». Essayez un autre nom, navire ou lieu.',
-      errorNotice: 'La recherche est momentanément indisponible.',
+      emptyNotice: tr(
+        'No result for “$q”. Try another name, vessel or place.',
+        'Aucun résultat pour « $q ». Essayez un autre nom, navire ou lieu.',
+      ),
+      errorNotice: tr(
+        'Search is temporarily unavailable.',
+        'La recherche est momentanément indisponible.',
+      ),
     );
   }
 
@@ -103,8 +114,14 @@ class _GraphScreenState extends State<GraphScreen> {
     await _loadGraph(
       () => _api.expandGraph(target.id),
       reset: false,
-      emptyNotice: 'Aucun autre lien documenté pour « ${target.name} ».',
-      errorNotice: 'Les liens sont momentanément indisponibles.',
+      emptyNotice: tr(
+        'No other documented link for “${target.name}”.',
+        'Aucun autre lien documenté pour « ${target.name} ».',
+      ),
+      errorNotice: tr(
+        'The links are temporarily unavailable.',
+        'Les liens sont momentanément indisponibles.',
+      ),
     );
   }
 
@@ -298,24 +315,24 @@ class _GraphScreenState extends State<GraphScreen> {
   String _displayDetailLabel(String key) {
     switch (key.toLowerCase()) {
       case 'flag':
-        return 'Pavillon';
+        return tr('Flag', 'Pavillon');
       case 'name':
-        return 'Nom';
+        return tr('Name', 'Nom');
       case 'rig':
-        return 'Type de navire';
+        return tr('Rig', 'Type de navire');
       case 'tonnage':
       case 'tonmod':
         return 'Tonnage';
       case 'shipname':
-        return 'Navire';
+        return tr('Vessel', 'Navire');
       case 'year':
       case 'yearam':
       case 'yeardep':
-        return 'Année';
+        return tr('Year', 'Année');
       case 'role':
-        return 'Rôle';
+        return tr('Role', 'Rôle');
       case 'ethnonym':
-        return 'Origine documentée';
+        return tr('Documented origin', 'Origine documentée');
       default:
         return key
             .replaceAllMapped(
@@ -350,9 +367,12 @@ class _GraphScreenState extends State<GraphScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // 1. Editorial Header
-            const Text(
-              'Explorer les liens historiques',
-              style: TextStyle(
+            Text(
+              tr(
+                'Explore the historical links',
+                'Explorer les liens historiques',
+              ),
+              style: const TextStyle(
                 fontFamily: 'serif',
                 fontSize: 20,
                 fontWeight: FontWeight.w600,
@@ -361,9 +381,15 @@ class _GraphScreenState extends State<GraphScreen> {
               ),
             ),
             const SizedBox(height: 5),
-            const Text(
-              'Suivez les liens documentés entre personnes, navires, voyages et lieux.',
-              style: TextStyle(fontSize: 11, color: AppTheme.inkSecondary),
+            Text(
+              tr(
+                'Follow the documented links between people, vessels, voyages and places.',
+                'Suivez les liens documentés entre personnes, navires, voyages et lieux.',
+              ),
+              style: const TextStyle(
+                fontSize: 11,
+                color: AppTheme.inkSecondary,
+              ),
             ),
             const SizedBox(height: 10),
 
@@ -415,16 +441,18 @@ class _GraphScreenState extends State<GraphScreen> {
                         fontSize: 12,
                         color: AppTheme.inkPrimary,
                       ),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         isDense: true,
                         contentPadding: EdgeInsets.zero,
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
                         focusedBorder: InputBorder.none,
                         fillColor: Colors.transparent,
-                        hintText:
-                            'Rechercher une personne, un navire ou un lieu…',
-                        hintStyle: TextStyle(
+                        hintText: tr(
+                          'Search for a person, a vessel or a place…',
+                          'Rechercher une personne, un navire ou un lieu…',
+                        ),
+                        hintStyle: const TextStyle(
                           color: AppTheme.inkSecondary,
                           fontSize: 11.5,
                         ),
@@ -491,11 +519,23 @@ class _GraphScreenState extends State<GraphScreen> {
               spacing: 6,
               runSpacing: 6,
               children: [
-                _buildLegendChip('Personne', const Color(0xFFF59E0B)),
-                _buildLegendChip('Navire', const Color(0xFF2563EB)),
+                _buildLegendChip(
+                  tr('Person', 'Personne'),
+                  const Color(0xFFF59E0B),
+                ),
+                _buildLegendChip(
+                  tr('Vessel', 'Navire'),
+                  const Color(0xFF2563EB),
+                ),
                 _buildLegendChip('Voyage', AppTheme.crimsonAccent),
-                _buildLegendChip('Port et lieu', const Color(0xFF64748B)),
-                _buildLegendChip('Source historique', const Color(0xFF16A34A)),
+                _buildLegendChip(
+                  tr('Port and place', 'Port et lieu'),
+                  const Color(0xFF64748B),
+                ),
+                _buildLegendChip(
+                  tr('Historical source', 'Source historique'),
+                  const Color(0xFF16A34A),
+                ),
               ],
             ),
             const SizedBox(height: 10),
@@ -557,7 +597,10 @@ class _GraphScreenState extends State<GraphScreen> {
                         border: Border.all(color: AppTheme.borderCol),
                       ),
                       child: Text(
-                        '${_nodes.length} éléments • ${_edges.length} liens documentés',
+                        tr(
+                          '${_nodes.length} items • ${_edges.length} documented links',
+                          '${_nodes.length} éléments • ${_edges.length} liens documentés',
+                        ),
                         style: const TextStyle(
                           fontSize: 8.5,
                           fontWeight: FontWeight.bold,
@@ -684,9 +727,9 @@ class _GraphScreenState extends State<GraphScreen> {
                             letterSpacing: 0.5,
                           ),
                         ),
-                        const Text(
-                          'ÉLÉMENT SÉLECTIONNÉ',
-                          style: TextStyle(
+                        Text(
+                          tr('SELECTED ITEM', 'ÉLÉMENT SÉLECTIONNÉ'),
+                          style: const TextStyle(
                             fontSize: 8,
                             fontWeight: FontWeight.bold,
                             color: AppTheme.inkMuted,
@@ -714,7 +757,10 @@ class _GraphScreenState extends State<GraphScreen> {
                       Padding(
                         padding: const EdgeInsets.only(bottom: 7),
                         child: Text(
-                          'Certaines valeurs de ce registre sont des estimations signalées par la source.',
+                          tr(
+                            'Some values in this record are estimates flagged by the source.',
+                            'Certaines valeurs de ce registre sont des estimations signalées par la source.',
+                          ),
                           style: TextStyle(
                             fontSize: 10,
                             color: AppTheme.inkSecondary,
@@ -769,8 +815,11 @@ class _GraphScreenState extends State<GraphScreen> {
                         ),
                         child: Text(
                           _isLoading
-                              ? 'Chargement des liens…'
-                              : 'Voir les liens autour de cet élément',
+                              ? tr('Loading links…', 'Chargement des liens…')
+                              : tr(
+                                  'Show the links around this item',
+                                  'Voir les liens autour de cet élément',
+                                ),
                           style: const TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w600,

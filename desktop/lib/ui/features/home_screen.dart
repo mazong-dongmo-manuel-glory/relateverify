@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../presentation/app_language.dart';
 import '../theme/app_theme.dart';
 import 'explorer/explorer_screen.dart';
 import 'graph/graph_screen.dart';
@@ -15,50 +16,79 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  int _currentIndex = 1; // Start on Routes (Timelapse)
+  /// Workspace shown when the shell is built. The shell is rebuilt on a
+  /// language change, which must not send the user back to the first screen.
+  static int _restoredIndex = 1; // Start on Routes (Timelapse)
+
+  late int _currentIndex = _restoredIndex;
 
   /// Workspaces opened so far. A workspace is built — and queries the
   /// archives — on its first visit, then stays alive in the stack.
-  final Set<int> _visited = {1};
+  late final Set<int> _visited = {_currentIndex};
   String? _forwardedClaim;
   String? _graphSearch;
 
-  final List<_DestinationItem> _destinations = const [
+  late final List<_DestinationItem> _destinations = [
     _DestinationItem(
       label: 'Voyages',
-      subtitle: 'Traversées documentées, 1514–1866',
+      shortLabel: 'Voyages',
+      subtitle: tr(
+        'Documented crossings, 1514–1866',
+        'Traversées documentées, 1514–1866',
+      ),
       icon: Icons.explore_outlined,
       activeIcon: Icons.explore,
     ),
     _DestinationItem(
-      label: 'Routes maritimes',
-      subtitle: 'Ports d’Afrique, des Amériques et d’Europe',
+      label: tr('Sea routes', 'Routes maritimes'),
+      shortLabel: 'Routes',
+      subtitle: tr(
+        'Ports of Africa, the Americas and Europe',
+        'Ports d’Afrique, des Amériques et d’Europe',
+      ),
       icon: Icons.route_outlined,
       activeIcon: Icons.route,
     ),
     _DestinationItem(
-      label: 'Personnes',
-      subtitle: 'Noms et parcours documentés',
+      label: tr('People', 'Personnes'),
+      shortLabel: tr('People', 'Personnes'),
+      subtitle: tr(
+        'Documented names and life paths',
+        'Noms et parcours documentés',
+      ),
       icon: Icons.people_outline,
       activeIcon: Icons.people,
     ),
     _DestinationItem(
-      label: 'Assistant historique',
-      subtitle: 'Questions et vérification des sources',
+      label: tr('History assistant', 'Assistant historique'),
+      shortLabel: 'Assistant',
+      subtitle: tr(
+        'Questions and source checking',
+        'Questions et vérification des sources',
+      ),
       icon: Icons.menu_book_outlined,
       activeIcon: Icons.menu_book,
     ),
     _DestinationItem(
-      label: 'Liens historiques',
-      subtitle: 'Personnes, navires, voyages et lieux',
+      label: tr('Historical links', 'Liens historiques'),
+      shortLabel: tr('Links', 'Liens'),
+      subtitle: tr(
+        'People, vessels, voyages and places',
+        'Personnes, navires, voyages et lieux',
+      ),
       icon: Icons.account_tree_outlined,
       activeIcon: Icons.account_tree,
     ),
   ];
 
+  void _show(int idx) {
+    _currentIndex = idx;
+    _restoredIndex = idx;
+  }
+
   void _selectIndex(int idx) {
     setState(() {
-      _currentIndex = idx;
+      _show(idx);
       if (idx != 3) _forwardedClaim = null;
     });
   }
@@ -70,7 +100,7 @@ class _HomeScreenState extends State<HomeScreen> {
         onVerifyClaim: (claim) {
           setState(() {
             _forwardedClaim = claim;
-            _currentIndex = 3;
+            _show(3);
           });
         },
       ),
@@ -78,15 +108,18 @@ class _HomeScreenState extends State<HomeScreen> {
         onExplorePlaceLinks: (place) {
           setState(() {
             _graphSearch = place;
-            _currentIndex = 4;
+            _show(4);
           });
         },
       ),
       NamesScreen(
         onAskGraphRAG: (name) {
           setState(() {
-            _forwardedClaim = 'Qui était $name et quel navire a-t-il côtoyé ?';
-            _currentIndex = 3;
+            _forwardedClaim = tr(
+              'Who was $name and which ship is linked to them?',
+              'Qui était $name et quel navire a-t-il côtoyé ?',
+            );
+            _show(3);
           });
         },
       ),
@@ -95,7 +128,7 @@ class _HomeScreenState extends State<HomeScreen> {
         onOpenEntity: (name) {
           setState(() {
             _graphSearch = name;
-            _currentIndex = 4;
+            _show(4);
           });
         },
       ),
@@ -185,9 +218,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
                 const SizedBox(height: 6),
-                const Text(
-                  'Voyages, personnes et archives',
-                  style: TextStyle(
+                Text(
+                  tr(
+                    'Voyages, people and archives',
+                    'Voyages, personnes et archives',
+                  ),
+                  style: const TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w600,
                     color: AppTheme.inkMuted,
@@ -272,15 +308,25 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           const Divider(height: 1, color: AppTheme.borderCol),
-          const Padding(
-            padding: EdgeInsets.all(14),
-            child: Text(
-              'Sources : SlaveVoyages et African Names Database',
-              style: TextStyle(
-                fontSize: 10,
-                color: AppTheme.inkMuted,
-                height: 1.4,
-              ),
+          Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const _LanguageSwitch(),
+                const SizedBox(height: 10),
+                Text(
+                  tr(
+                    'Sources: SlaveVoyages and African Names Database',
+                    'Sources : SlaveVoyages et African Names Database',
+                  ),
+                  style: const TextStyle(
+                    fontSize: 10,
+                    color: AppTheme.inkMuted,
+                    height: 1.4,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -315,7 +361,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      item.label.split(' ').first,
+                      item.shortLabel,
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: isSelected
@@ -337,14 +383,60 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
+/// Switches the interface between English and French.
+class _LanguageSwitch extends StatelessWidget {
+  const _LanguageSwitch();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget option(String label, AppLanguage language) {
+      final selected = AppLocale.language.value == language;
+      return InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: selected ? null : () => AppLocale.language.value = language,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: selected ? AppTheme.crimsonAccent : Colors.transparent,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: selected ? AppTheme.crimsonAccent : AppTheme.borderCol,
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              color: selected ? Colors.white : AppTheme.inkSecondary,
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Row(
+      children: [
+        const Icon(Icons.language, size: 14, color: AppTheme.inkMuted),
+        const SizedBox(width: 6),
+        option('English', AppLanguage.en),
+        const SizedBox(width: 4),
+        option('Français', AppLanguage.fr),
+      ],
+    );
+  }
+}
+
 class _DestinationItem {
   final String label;
+  final String shortLabel;
   final String subtitle;
   final IconData icon;
   final IconData activeIcon;
 
   const _DestinationItem({
     required this.label,
+    required this.shortLabel,
     required this.subtitle,
     required this.icon,
     required this.activeIcon,

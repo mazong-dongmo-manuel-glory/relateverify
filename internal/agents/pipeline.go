@@ -135,31 +135,67 @@ type AgentContextPack struct {
 	Answer          string                   `json:"answer,omitempty"`
 }
 
+// groundedPrompt asks the local model to write the answer from the retrieved
+// facts only, in the language of the question.
 func groundedPrompt(question string, pack *AgentContextPack) string {
-	language := "Answer in the user's language."
-	if strings.ContainsAny(strings.ToLower(question), "àâçéèêëîïôùûüÿœ") || strings.Contains(strings.ToLower(question), " qui ") || strings.Contains(strings.ToLower(question), "combien") {
-		language = "Réponds en français."
+	if IsFrenchQuestion(question) {
+		return "Tu aides à explorer une archive historique. Réponds en français." +
+			" Donne une réponse courte et nuancée. Utilise uniquement les faits ci-dessous. " +
+			"Signale les incertitudes et les limites de la source. N'invente aucun nom, chiffre ou date.\n\n" +
+			"QUESTION\n" + question + "\n\nFAITS RELATE DB\n" + pack.FactsContext +
+			"\n\nRÉSUMÉ DE SECOURS\n" + pack.FallbackSummary
 	}
-	return "Tu aides à explorer une archive historique. " + language +
-		" Donne une réponse courte et nuancée. Utilise uniquement les faits ci-dessous. " +
-		"Signale les incertitudes et les limites de la source. N'invente aucun nom, chiffre ou date.\n\n" +
-		"QUESTION\n" + question + "\n\nFAITS RELATE DB\n" + pack.FactsContext +
-		"\n\nRÉSUMÉ DE SECOURS\n" + pack.FallbackSummary
+	return "You help explore a historical archive. Answer in English." +
+		" Give a short, nuanced answer. Use only the facts below. " +
+		"Point out uncertainties and the limits of the source. Do not invent any name, figure or date.\n\n" +
+		"QUESTION\n" + question + "\n\nRELATE DB FACTS\n" + pack.FactsContext +
+		"\n\nFALLBACK SUMMARY\n" + pack.FallbackSummary
+}
+
+var (
+	frenchMarkers  = wordSet("qui que quel quels quelle quelles combien est sont ont été des du de une dans entre navire navires et où au aux à en le les sur avec pour a proches près lien")
+	englishMarkers = wordSet("who what which how many is are was were the of in at and between ship ships from to did with on by near people")
+)
+
+func wordSet(words string) map[string]bool {
+	set := map[string]bool{}
+	for _, w := range strings.Fields(words) {
+		set[w] = true
+	}
+	return set
+}
+
+// IsFrenchQuestion reports whether a question is written in French rather
+// than English, by counting common function words of each language. Proper
+// names ("La Concorde", "L'Aurore") therefore do not decide the answer.
+func IsFrenchQuestion(question string) bool {
+	french, english := 0, 0
+	for _, word := range strings.FieldsFunc(strings.ToLower(question), func(r rune) bool {
+		return !unicode.IsLetter(r)
+	}) {
+		if frenchMarkers[word] {
+			french++
+		}
+		if englishMarkers[word] {
+			english++
+		}
+	}
+	return french > english
 }
 
 func (p *Pipeline) InitializeLocalModel(modelPath, libraryPath string) error {
 	if p.localModel == nil {
-		return fmt.Errorf("moteur de langage local indisponible")
+		return fmt.Errorf("local language model unavailable")
 	}
 	return p.localModel.initialize(modelPath, libraryPath)
 }
 
 func (p *Pipeline) AnswerQuestion(ctx context.Context, question string) (*AgentContextPack, error) {
 	if p.ADKRunner == nil {
-		return nil, fmt.Errorf("agent ADK indisponible")
+		return nil, fmt.Errorf("Google ADK runner is unavailable")
 	}
 	if !p.localModel.isReady() {
-		return nil, fmt.Errorf("le moteur Gemma local n'est pas initialisé")
+		return nil, fmt.Errorf("the local Gemma model is not initialized")
 	}
 	return p.RetrieveForAgent(ctx, question)
 }
@@ -337,7 +373,12 @@ func (p *Pipeline) retrieveForAgentCore(ctx context.Context, question string) (*
 				return p.databaseOverview(q, start), nil
 			}
 			if agg, err := p.Store.AggregateVoyages(ctx, place, embark, yearMin, yearMax); err == nil && agg.Voyages > 0 {
-				summary := aggregateSummary(agg)
+				french := IsFrenchQuestion(q)
+				summary := aggregateSummary(agg, french)
+				citation := fmt.Sprintf("SlaveVoyages (TASTDB) — aggregate of %d voyages", agg.Voyages)
+				if french {
+					citation = fmt.Sprintf("SlaveVoyages (TASTDB) — agrégat de %d voyages", agg.Voyages)
+				}
 				return &AgentContextPack{
 					Question:        q,
 					ToolUsed:        "aggregate_voyages (Cypher aggregation)",
@@ -345,21 +386,27 @@ func (p *Pipeline) retrieveForAgentCore(ctx context.Context, question string) (*
 					FactsContext:    summary,
 					FallbackSummary: summary,
 					Verdict:         "STATS",
-					Citations:       []string{fmt.Sprintf("SlaveVoyages (TASTDB) — agrégat de %d voyages", agg.Voyages)},
+					Citations:       []string{citation},
 					ExecutionMs:     time.Since(start).Milliseconds(),
 				}, nil
 			}
 		}
 	}
 
-	// 4. Claim verification / ship / person / narrative audit
+	// 4. Claim verification / ship / person / narrative audit. A statement
+	// about a named vessel that nothing in the graph corroborates is answered
+	// as unverified: a keyword search over the archives would return records
+	// that merely share a number or a port with it.
 	verdict, err := p.VerifyClaimStream(ctx, q, StreamCallbacks{})
-	if err == nil && verdict != nil && verdict.Verdict != "UNVERIFIED" {
+	namesVessel := verdict != nil && verdict.Verdict == "UNVERIFIED" && ExtractClaim(q).Vessel != ""
+	if err == nil && verdict != nil && (verdict.Verdict != "UNVERIFIED" || namesVessel) {
 		var diffLines []string
 		var cits []string
+		seenCitation := map[string]bool{}
 		for _, d := range verdict.DiffTable {
 			diffLines = append(diffLines, fmt.Sprintf("- %s: claimed=%q | archive=%q [%s] (%s)", d.Dimension, d.ClaimedValue, d.ArchivalValue, d.Status, d.CitationID))
-			if d.CitationID != "" && d.CitationID != "N/A" {
+			if d.CitationID != "" && d.CitationID != "N/A" && !seenCitation[d.CitationID] {
+				seenCitation[d.CitationID] = true
 				cits = append(cits, d.CitationID)
 			}
 		}
@@ -396,10 +443,10 @@ func (p *Pipeline) retrieveForAgentCore(ctx context.Context, question string) (*
 				line += " — perspective: " + perspective
 			}
 			if recorded, ok := node.Data.Details["recorded_label"]; ok && recorded != nil {
-				line += " — libellé d'origine: " + fmt.Sprint(recorded)
+				line += " — label in the source: " + fmt.Sprint(recorded)
 			}
 			if imputed, ok := node.Data.Details["imputed_variable_labels"]; ok && imputed != nil {
-				line += " — certaines valeurs sont imputées: " + fmt.Sprint(imputed)
+				line += " — some values are imputed: " + fmt.Sprint(imputed)
 			}
 			if citation, ok := node.Data.Details["citation"]; ok && citation != nil && strings.TrimSpace(fmt.Sprint(citation)) != "" {
 				citations = append(citations, strings.TrimSpace(fmt.Sprint(citation)))
@@ -413,14 +460,18 @@ func (p *Pipeline) retrieveForAgentCore(ctx context.Context, question string) (*
 			}
 		}
 		if len(paths) > 0 {
-			factLines = append(factLines, "Liens documentés:\n"+strings.Join(paths, "\n"))
+			factLines = append(factLines, "Documented links:\n"+strings.Join(paths, "\n"))
+		}
+		fallback := fmt.Sprintf("The archives return %d items connected by %d relevant relationships. Imputed values are shown separately from the labels found in the sources.", len(archiveGraph.Nodes), len(archiveGraph.Edges))
+		if IsFrenchQuestion(q) {
+			fallback = fmt.Sprintf("Les archives renvoient %d éléments reliés par %d relations pertinentes. Les valeurs imputées sont indiquées séparément des libellés de source.", len(archiveGraph.Nodes), len(archiveGraph.Edges))
 		}
 		return &AgentContextPack{
 			Question:        q,
 			ToolUsed:        "archive_graph_search (Relate FULLTEXT + neighborhood)",
 			Cypher:          archiveGraph.Cypher,
 			FactsContext:    strings.Join(factLines, "\n"),
-			FallbackSummary: fmt.Sprintf("Les archives renvoient %d éléments reliés par %d relations pertinentes. Les valeurs imputées sont indiquées séparément des libellés de source.", len(archiveGraph.Nodes), len(archiveGraph.Edges)),
+			FallbackSummary: fallback,
 			Verdict:         "ARCHIVE_MATCH",
 			Citations:       citations,
 			GraphPaths:      paths,
@@ -570,9 +621,52 @@ func (p *Pipeline) resolveNearbyPlace(question string) (label string, lat, lon f
 	return "", 0, 0, false
 }
 
-// aggregateSummary states an aggregate in French together with its exact scope,
-// so the figures cannot be read as answering a narrower or wider question.
-func aggregateSummary(agg *store.VoyageAggregate) string {
+// aggregateSummary states an aggregate together with its exact scope, so the
+// figures cannot be read as answering a narrower or wider question. It is
+// written in French or in English, to match the question.
+func aggregateSummary(agg *store.VoyageAggregate, french bool) string {
+	if french {
+		return aggregateSummaryFrench(agg)
+	}
+	period := fmt.Sprintf("Between %d and %d", agg.YearMin, agg.YearMax)
+	switch {
+	case agg.YearMin <= 1500 && agg.YearMax >= 1900:
+		period = "Over the whole documented period (1514–1866)"
+	case agg.YearMin == agg.YearMax:
+		period = fmt.Sprintf("In %d", agg.YearMin)
+	}
+	var scope string
+	switch {
+	case agg.Place != "" && agg.EmbarkPlace != "":
+		scope = fmt.Sprintf("whose place of embarkation matches “%s” and place of disembarkation matches “%s” (port or region)", agg.EmbarkPlace, agg.Place)
+	case agg.Place != "":
+		scope = fmt.Sprintf("whose principal place of disembarkation matches “%s” (port or region)", agg.Place)
+	case agg.EmbarkPlace != "":
+		scope = fmt.Sprintf("whose principal place of embarkation matches “%s” (port or region)", agg.EmbarkPlace)
+	default:
+		scope = "across all places of embarkation and disembarkation (no place recognised in the question)"
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "%s, SlaveVoyages documents %s voyages %s: %s people disembarked out of %s embarked (totals retained by SlaveVoyages, estimates included).",
+		period, groupedInt(agg.Voyages, ","), scope, groupedInt(agg.Disembarked, ","), groupedInt(agg.Embarked, ","))
+	if agg.DisembarkedImputedOnly > 0 {
+		fmt.Fprintf(&b, " For %s of these voyages, the number of people disembarked is only an imputed estimate, with no contemporary count.", groupedInt(agg.DisembarkedImputedOnly, ","))
+	}
+	if len(agg.TopPorts) > 0 {
+		ports := make([]string, 0, len(agg.TopPorts))
+		for _, port := range agg.TopPorts {
+			name := port.Port
+			if name == "" {
+				name = "port unspecified"
+			}
+			ports = append(ports, fmt.Sprintf("%s (%s voyages, %s disembarked)", name, groupedInt(port.Voyages, ","), groupedInt(port.Disembarked, ",")))
+		}
+		b.WriteString(" Main ports of disembarkation: " + strings.Join(ports, "; ") + ".")
+	}
+	return b.String()
+}
+
+func aggregateSummaryFrench(agg *store.VoyageAggregate) string {
 	period := fmt.Sprintf("Entre %d et %d", agg.YearMin, agg.YearMax)
 	switch {
 	case agg.YearMin <= 1500 && agg.YearMax >= 1900:
@@ -612,7 +706,10 @@ func aggregateSummary(agg *store.VoyageAggregate) string {
 }
 
 // frenchInt formats n with non-breaking spaces between thousands (26 026).
-func frenchInt(n int) string {
+func frenchInt(n int) string { return groupedInt(n, "\u00a0") }
+
+// groupedInt formats n with sep between groups of three digits.
+func groupedInt(n int, sep string) string {
 	digits := strconv.Itoa(n)
 	sign := ""
 	if n < 0 {
@@ -621,7 +718,7 @@ func frenchInt(n int) string {
 	var b strings.Builder
 	for i, d := range digits {
 		if i > 0 && (len(digits)-i)%3 == 0 {
-			b.WriteRune('\u00a0')
+			b.WriteString(sep)
 		}
 		b.WriteRune(d)
 	}

@@ -26,7 +26,7 @@ func (m *localLiteRTModel) initializeNative(modelPath, libraryPath string) error
 		return nil
 	}
 	if libraryPath == "" {
-		return fmt.Errorf("bibliothèque LiteRT-LM introuvable dans l'application")
+		return fmt.Errorf("LiteRT-LM library not found in the application")
 	}
 	cLibrary := C.CString(libraryPath)
 	cModel := C.CString(modelPath)
@@ -34,7 +34,7 @@ func (m *localLiteRTModel) initializeNative(modelPath, libraryPath string) error
 	defer C.free(unsafe.Pointer(cModel))
 	var engine C.uintptr_t
 	if code := C.rv_litert_open(cLibrary, cModel, &engine); code != 0 {
-		return fmt.Errorf("initialisation Gemma : %s", C.GoString(C.rv_litert_error()))
+		return fmt.Errorf("Gemma initialization: %s", C.GoString(C.rv_litert_error()))
 	}
 	m.engine = uintptr(engine)
 	m.path = modelPath
@@ -53,7 +53,7 @@ func (m *localLiteRTModel) generateNative(prompt string) (string, error) {
 	defer C.free(unsafe.Pointer(cPrompt))
 	var output *C.char
 	if code := C.rv_litert_answer(C.uintptr_t(m.engine), cPrompt, &output); code != 0 {
-		return "", fmt.Errorf("génération Gemma : %s", C.GoString(C.rv_litert_error()))
+		return "", fmt.Errorf("Gemma generation: %s", C.GoString(C.rv_litert_error()))
 	}
 	defer C.rv_litert_free_string(output)
 	var response any
@@ -63,7 +63,7 @@ func (m *localLiteRTModel) generateNative(prompt string) (string, error) {
 	if text := responseText(response); text != "" {
 		return text, nil
 	}
-	return "", fmt.Errorf("Gemma n'a pas renvoyé de texte")
+	return "", fmt.Errorf("Gemma returned no text")
 }
 
 func responseText(value any) string {
