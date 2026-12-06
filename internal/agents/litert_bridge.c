@@ -57,7 +57,7 @@ const char *rv_litert_error(void) { return rv_err; }
 
 int rv_litert_open(const char *library_path, const char *model_path, uintptr_t *engine_out) {
   rv_lib lib = rv_open_library(library_path);
-  if (!lib) { snprintf(rv_err, sizeof(rv_err), "Impossible de charger LiteRT-LM : %s", library_path); return 1; }
+  if (!lib) { snprintf(rv_err, sizeof(rv_err), "Could not load LiteRT-LM: %s", library_path); return 1; }
   settings_create_fn settings_create = NULL;
   settings_delete_fn settings_delete = NULL;
   engine_create_fn engine_create = NULL;
@@ -67,7 +67,7 @@ int rv_litert_open(const char *library_path, const char *model_path, uintptr_t *
   RV_LOAD(engine_create, lib, "litert_lm_engine_create");
   RV_LOAD(engine_delete, lib, "litert_lm_engine_delete");
   rv_litert *runtime = calloc(1, sizeof(rv_litert));
-  if (!runtime) { snprintf(rv_err, sizeof(rv_err), "Mémoire insuffisante pour LiteRT-LM"); goto fail; }
+  if (!runtime) { snprintf(rv_err, sizeof(rv_err), "Out of memory for LiteRT-LM"); goto fail; }
   runtime->lib = lib;
   runtime->settings_delete = settings_delete;
   runtime->engine_delete = engine_delete;
@@ -101,17 +101,16 @@ fail:
   return 1;
 }
 
-int rv_litert_answer(uintptr_t handle, const char *prompt, char **answer_out) {
+int rv_litert_answer(uintptr_t handle, const char *system_json, const char *message_json, char **answer_out) {
   rv_litert *runtime = (rv_litert *)handle;
   void *config = NULL, *conversation = NULL, *response = NULL;
   int status = runtime->config_create(&config);
   if (status != 0) { rv_set_error(runtime->last_error(), status); return status; }
-  const char *system = "{\"role\":\"system\",\"parts\":[{\"text\":\"Tu es un guide d'archives historiques. Réponds dans la langue de la question avec précision et nuance. Appuie chaque affirmation uniquement sur les faits fournis. Indique les incertitudes et les limites des sources. N'invente aucun fait.\"}]}";
-  status = runtime->config_system(config, system);
+  if (system_json && system_json[0]) status = runtime->config_system(config, system_json);
   if (status == 0) status = runtime->conversation_create(runtime->engine, config, &conversation);
   runtime->config_delete(config);
   if (status != 0) { rv_set_error(runtime->last_error(), status); return status; }
-  status = runtime->conversation_send(conversation, prompt, NULL, NULL, &response);
+  status = runtime->conversation_send(conversation, message_json, NULL, NULL, &response);
   if (status != 0) { rv_set_error(runtime->last_error(), status); runtime->conversation_delete(conversation); return status; }
   const char *json = NULL;
   status = runtime->response_string(response, &json);

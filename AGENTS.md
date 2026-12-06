@@ -31,8 +31,15 @@
   - `lib/ui/features/` — Wide desktop sidebar navigation + 5 workspaces: Transatlantic Voyages Explorer, Animated Routes Timelapse (1514–1866), African Names Memorial, On-Device Gemma 4 Agent & Audit Diff, Interactive Cypher Graph Explorer.
 
 ## 3. Native Desktop Build & Run Commands
+- Tour the committed store with the `relate` CLI (no build): `make demo`
 - Run Go tests on the real `.rl` store: `make test`
 - Run 60-claim benchmark: `make eval`
 - Build & run on macOS: `make run-macos` (or `make build-macos && cd desktop && flutter run -d macos`)
 - Build & run on Linux: `make run-linux` (or `make build-linux && cd desktop && flutter run -d linux`)
 - Build & run on Windows: `make run-windows` (or `make build-windows && cd desktop && flutter run -d windows`)
+
+## 4. Rules That Are Easy to Break
+- **Interface text is bilingual.** Every string shown to the user goes through `tr(en, fr)` from `desktop/lib/ui/presentation/app_language.dart`. English is the default; do not add a French-only label. Text written by the Go engine (summaries, citations) follows the language of the question (`agents.IsFrenchQuestion`).
+- **LiteRT-LM message format.** A message sent to Gemma is `{"role":"user","content":[{"type":"text","text":…}]}`; the system instruction is the content list alone. A message without `content` reaches the model empty and it answers "please provide the text". `internal/agents/local_llm_internal_test.go` checks this against the real model when `RELATEVERIFY_GEMMA_MODEL` and `RELATEVERIFY_LITERT_LIB` are set.
+- **Unverified statements are not rephrased by the model.** When the verifier finds nothing, the engine's own sentence is the answer.
+- **`data/slavery_archives_enriched.rl` is the application store**; `make build-enriched` rebuilds it from `data/slavery_archives.rl` and `data/source_archive/`. Rebuilding the base store needs TASTDB conversions that are not in the repository.

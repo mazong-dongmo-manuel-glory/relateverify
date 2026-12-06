@@ -5,8 +5,11 @@ import 'package:flutter/material.dart';
 import '../../../core/ai/relate_agent_service.dart';
 import '../../../data/models/graphrag.dart';
 import '../../../data/services/api_service.dart';
+import '../../presentation/app_language.dart';
 import '../../presentation/public_labels.dart';
 import '../../theme/app_theme.dart';
+import 'cypher_console.dart';
+import 'relate_trace.dart';
 
 class GraphRAGScreen extends StatefulWidget {
   final String? initialQuery;
@@ -26,7 +29,7 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
   final TextEditingController _auditController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
 
-  // 0 = Questions, 1 = vérification d’informations, 2 = recherche dans les archives
+  // 0 = questions, 1 = fact check, 2 = archive search, 3 = Cypher console
   int _activeTab = 0;
 
   // Agent chat turns
@@ -44,35 +47,66 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
   String _selectedEntityFilter = 'ALL';
   String? _searchNotice;
 
-  final List<String> _agentQuickQuestions = const [
-    'Qui était Olaudah Equiano ?',
-    'Combien de personnes ont été débarquées du Clotilda en 1860 ?',
-    'Quel est le lien entre Dosset et Royal African Company ?',
-    'Quels sont les ports proches de Ouidah ?',
-    'Quel navire a transporté Bora ?',
+  late final List<String> _agentQuickQuestions = [
+    tr('Who was Olaudah Equiano?', 'Qui était Olaudah Equiano ?'),
+    tr(
+      'How many people were disembarked from the Clotilda in 1860?',
+      'Combien de personnes ont été débarquées du Clotilda en 1860 ?',
+    ),
+    tr(
+      'What is the connection between Dosset, Pierre and Royal African Company?',
+      'Quel est le lien entre Dosset, Pierre et Royal African Company ?',
+    ),
+    tr(
+      'Which ports are near Ouidah?',
+      'Quels sont les ports proches de Ouidah ?',
+    ),
+    tr('Which ship carried Bora?', 'Quel navire a transporté Bora ?'),
+    tr(
+      'How many voyages reached Jamaica between 1780 and 1790?',
+      'Combien de voyages sont arrivés en Jamaïque entre 1780 et 1790 ?',
+    ),
   ];
 
-  final List<Map<String, String>> _presets = const [
+  // One preset per outcome of a check: corroborated, partly corroborated,
+  // contradicted, and not documented at all.
+  late final List<Map<String, String>> _presets = [
     {
-      'label': 'Traversée du Clotilda, 1860',
-      'claim': 'En 1860, le capitaine William Foster a commandé le Clotilda de Ouidah à Mobile, avec 110 personnes débarquées.',
+      'label': 'Clotilda, 1860',
+      'claim': tr(
+        'In 1860, Captain William Foster sailed the Clotilda from Ouidah to Mobile, with 110 people disembarked.',
+        'En 1860, le capitaine William Foster a commandé le Clotilda de Ouidah à Mobile, avec 110 personnes débarquées.',
+      ),
     },
     {
-      'label': 'Traversée de L’Aurore, 1784',
-      'claim': "En 1784, le navire L'Aurore a embarqué 350 personnes à Ouidah sous le commandement du capitaine De La Vergnier et en a débarqué 308 au Cap-Français.",
+      'label': 'L’Aurore, 1784',
+      'claim': tr(
+        "In 1784, the ship L'Aurore embarked 350 people at Ouidah under Captain De La Vergnier and disembarked 308 at Cap-Français.",
+        "En 1784, le navire L'Aurore a embarqué 350 personnes à Ouidah sous le commandement du capitaine De La Vergnier et en a débarqué 308 au Cap-Français.",
+      ),
     },
     {
-      'label': 'Traversée de La Concorde, 1792',
-      'claim': 'En 1792, le navire français La Concorde a débarqué 450 personnes à la Barbade.',
+      'label': 'La Concorde, 1792',
+      'claim': tr(
+        'In 1792, the French ship La Concorde disembarked 450 people at Barbados.',
+        'En 1792, le navire français La Concorde a débarqué 450 personnes à la Barbade.',
+      ),
+    },
+    {
+      'label': tr('Invented ship', 'Navire inventé'),
+      'claim': tr(
+        'In 1811, the brig Étoile-du-Matin disembarked 320 captives at Charleston under Captain Jean Morel.',
+        'En 1811, le brick Étoile-du-Matin a débarqué 320 captifs à Charleston sous le commandement du capitaine Jean Morel.',
+      ),
     },
   ];
 
-  final List<Map<String, String>> _entityFilters = const [
-    {'id': 'ALL', 'label': 'Tous'},
+  late final List<Map<String, String>> _entityFilters = [
+    {'id': 'ALL', 'label': tr('All', 'Tous')},
     {'id': 'Voyage', 'label': 'Voyages'},
-    {'id': 'Vessel', 'label': 'Navires'},
-    {'id': 'Person', 'label': 'Personnes'},
-    {'id': 'Place', 'label': 'Lieux'},
+    {'id': 'Vessel', 'label': tr('Vessels', 'Navires')},
+    {'id': 'Person', 'label': tr('People', 'Personnes')},
+    {'id': 'Place', 'label': tr('Places', 'Lieux')},
     {'id': 'ArchiveSource', 'label': 'Archives'},
   ];
 
@@ -137,9 +171,12 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'La réponse n’a pas pu être préparée. Réessayez dans un instant.',
+              tr(
+                'The answer could not be prepared. Try again in a moment.',
+                'La réponse n’a pas pu être préparée. Réessayez dans un instant.',
+              ),
             ),
           ),
         );
@@ -167,9 +204,12 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
       if (mounted) {
         setState(() => _isAuditing = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'La vérification des archives est indisponible pour le moment.',
+              tr(
+                'Checking against the archives is unavailable at the moment.',
+                'La vérification des archives est indisponible pour le moment.',
+              ),
             ),
           ),
         );
@@ -197,8 +237,10 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
       if (mounted) {
         setState(() {
           _isSearching = false;
-          _searchNotice =
-              'La recherche dans les archives est momentanément indisponible.';
+          _searchNotice = tr(
+            'Searching the archives is temporarily unavailable.',
+            'La recherche dans les archives est momentanément indisponible.',
+          );
         });
       }
     }
@@ -217,9 +259,9 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Assistant historique',
-                  style: TextStyle(
+                Text(
+                  tr('History assistant', 'Assistant historique'),
+                  style: const TextStyle(
                     fontFamily: 'serif',
                     fontSize: 22,
                     fontWeight: FontWeight.w600,
@@ -241,8 +283,9 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
                   child: Row(
                     children: [
                       _tabBtn(0, 'Questions'),
-                      _tabBtn(1, 'Vérification'),
+                      _tabBtn(1, tr('Fact check', 'Vérification')),
                       _tabBtn(2, 'Archives'),
+                      _tabBtn(3, 'Cypher'),
                     ],
                   ),
                 ),
@@ -251,6 +294,7 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
                 if (_activeTab == 0) _buildAgentSection(),
                 if (_activeTab == 1) _buildAuditSection(),
                 if (_activeTab == 2) _buildSearchSection(),
+                if (_activeTab == 3) const CypherConsole(),
               ],
             ),
           ),
@@ -331,8 +375,12 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
                     ? ValueListenableBuilder<String>(
                         valueListenable: _agent.statusLabel,
                         builder: (context, status, _) => Text(
-                          '$status — en attendant, les réponses sont des '
-                          'synthèses factuelles tirées des archives.',
+                          tr(
+                            '$status — meanwhile, answers are factual '
+                                'summaries drawn from the archives.',
+                            '$status — en attendant, les réponses sont des '
+                                'synthèses factuelles tirées des archives.',
+                          ),
                           style: const TextStyle(
                             fontSize: 11,
                             color: AppTheme.inkSecondary,
@@ -340,11 +388,16 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
                           ),
                         ),
                       )
-                    : const Text(
-                        'L’assistant de rédaction local n’est pas disponible. '
-                        'Les réponses sont des synthèses factuelles tirées '
-                        'des archives.',
-                        style: TextStyle(
+                    : Text(
+                        tr(
+                          'The local writing assistant is not available. '
+                              'Answers are factual summaries drawn from '
+                              'the archives.',
+                          'L’assistant de rédaction local n’est pas disponible. '
+                              'Les réponses sont des synthèses factuelles tirées '
+                              'des archives.',
+                        ),
+                        style: const TextStyle(
                           fontSize: 11,
                           color: AppTheme.inkSecondary,
                           height: 1.35,
@@ -355,9 +408,9 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
                 TextButton(
                   onPressed: () =>
                       unawaited(_agent.ensureInitialized(retry: true)),
-                  child: const Text(
-                    'Réessayer',
-                    style: TextStyle(fontSize: 11),
+                  child: Text(
+                    tr('Retry', 'Réessayer'),
+                    style: const TextStyle(fontSize: 11),
                   ),
                 ),
             ],
@@ -382,9 +435,12 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Que souhaitez-vous savoir ?',
-                style: TextStyle(
+              Text(
+                tr(
+                  'What would you like to know?',
+                  'Que souhaitez-vous savoir ?',
+                ),
+                style: const TextStyle(
                   fontSize: 9.5,
                   fontWeight: FontWeight.w700,
                   color: AppTheme.inkMuted,
@@ -401,7 +457,10 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
                   color: AppTheme.inkPrimary,
                 ),
                 decoration: InputDecoration(
-                  hintText: 'Ex. : Qui était Olaudah Equiano ? Combien de personnes ont voyagé sur le Clotilda ?',
+                  hintText: tr(
+                    'E.g. Who was Olaudah Equiano? How many people travelled on the Clotilda?',
+                    'Ex. : Qui était Olaudah Equiano ? Combien de personnes ont voyagé sur le Clotilda ?',
+                  ),
                   hintStyle: const TextStyle(
                     fontSize: 12,
                     color: AppTheme.inkMuted,
@@ -444,8 +503,11 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
                       : const Icon(Icons.search, size: 16),
                   label: Text(
                     _agentRunning
-                        ? 'Recherche dans les archives…'
-                        : 'Rechercher une réponse',
+                        ? tr(
+                            'Searching the archives…',
+                            'Recherche dans les archives…',
+                          )
+                        : tr('Find an answer', 'Rechercher une réponse'),
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -490,10 +552,14 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: AppTheme.borderCol),
             ),
-            child: const Text(
-              'Les réponses s’appuient sur les notices et les traversées conservées dans les archives. '
-              'Les sources peuvent être incomplètes ou contradictoires ; chaque résultat doit être lu avec son contexte historique.',
-              style: TextStyle(
+            child: Text(
+              tr(
+                'Answers rely on the records and crossings preserved in the archives. '
+                    'Sources may be incomplete or contradictory; each result should be read in its historical context.',
+                'Les réponses s’appuient sur les notices et les traversées conservées dans les archives. '
+                    'Les sources peuvent être incomplètes ou contradictoires ; chaque résultat doit être lu avec son contexte historique.',
+              ),
+              style: const TextStyle(
                 fontSize: 12,
                 color: AppTheme.inkSecondary,
                 height: 1.45,
@@ -526,7 +592,10 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Votre question : ${turn.question}',
+            tr(
+              'Your question: ${turn.question}',
+              'Votre question : ${turn.question}',
+            ),
             style: const TextStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w700,
@@ -543,11 +612,15 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
               height: 1.48,
             ),
           ),
-          if (turn.evidenceGraph != null && turn.evidenceGraph!.nodes.isNotEmpty) ...[
+          if (turn.evidenceGraph != null &&
+              turn.evidenceGraph!.nodes.isNotEmpty) ...[
             const SizedBox(height: 12),
-            const Text(
-              'Éléments reliés dans les archives',
-              style: TextStyle(
+            Text(
+              tr(
+                'Connected items in the archives',
+                'Éléments reliés dans les archives',
+              ),
+              style: const TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 color: AppTheme.inkSecondary,
@@ -560,25 +633,33 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
               children: turn.evidenceGraph!.nodes
                   .where((node) => node.name.trim().isNotEmpty)
                   .take(12)
-                  .map((node) => ActionChip(
-                        visualDensity: VisualDensity.compact,
-                        avatar: Icon(Icons.account_tree_outlined,
-                            size: 14, color: AppTheme.crimsonAccent),
-                        label: Text(
-                          '${node.name} · ${PublicLabels.entityType(node.label)}',
-                          style: const TextStyle(fontSize: 10.5),
-                        ),
-                        onPressed: widget.onOpenEntity == null
-                            ? null
-                            : () => widget.onOpenEntity!(node.name),
-                      ))
+                  .map(
+                    (node) => ActionChip(
+                      visualDensity: VisualDensity.compact,
+                      backgroundColor: AppTheme.surfaceBg,
+                      side: const BorderSide(color: AppTheme.borderCol),
+                      avatar: Icon(
+                        Icons.account_tree_outlined,
+                        size: 14,
+                        color: AppTheme.crimsonAccent,
+                      ),
+                      label: Text(
+                        '${node.name} · ${PublicLabels.entityType(node.label)}',
+                        style: const TextStyle(fontSize: 10.5),
+                      ),
+                      onPressed: widget.onOpenEntity == null
+                          ? null
+                          : () => widget.onOpenEntity!(node.name),
+                    ),
+                  )
                   .toList(),
             ),
             if (turn.evidenceGraph!.edges.isNotEmpty) ...[
               const SizedBox(height: 5),
               ...turn.evidenceGraph!.edges.take(4).map((edge) {
                 final names = {
-                  for (final node in turn.evidenceGraph!.nodes) node.id: node.name,
+                  for (final node in turn.evidenceGraph!.nodes)
+                    node.id: node.name,
                 };
                 final from = names[edge.source] ?? edge.source;
                 final to = names[edge.target] ?? edge.target;
@@ -612,7 +693,7 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
                     border: Border.all(color: AppTheme.verifiedBorder),
                   ),
                   child: Text(
-                    'Référence d’archive : $c',
+                    tr('Archive reference: $c', 'Référence d’archive : $c'),
                     style: const TextStyle(
                       fontSize: 9.5,
                       color: AppTheme.verifiedGreen,
@@ -623,6 +704,13 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
               }).toList(),
             ),
           ],
+          if (!turn.isStreaming)
+            RelateTrace(
+              tool: turn.toolUsed,
+              cypher: [turn.cypher],
+              paths: turn.graphPaths,
+              elapsedMs: turn.graphMs,
+            ),
         ],
       ),
     );
@@ -651,6 +739,9 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
                   selected: sel,
                   selectedColor: AppTheme.crimsonAccent,
                   backgroundColor: AppTheme.surfaceBg,
+                  side: BorderSide(
+                    color: sel ? AppTheme.crimsonAccent : AppTheme.borderCol,
+                  ),
                   onSelected: (_) {
                     setState(() {
                       _selectedPresetIndex = i;
@@ -692,8 +783,11 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
             ),
             child: Text(
               _isAuditing
-                  ? 'Consultation des archives…'
-                  : 'Vérifier dans les archives',
+                  ? tr('Consulting the archives…', 'Consultation des archives…')
+                  : tr(
+                      'Check against the archives',
+                      'Vérifier dans les archives',
+                    ),
             ),
           ),
         ),
@@ -748,6 +842,11 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
               ],
             ),
           ),
+          RelateTrace(
+            cypher: v.cypherQueries,
+            paths: v.graphPaths,
+            elapsedMs: v.executionMs,
+          ),
           if (v.diffTable.isNotEmpty) ...[
             const SizedBox(height: 10),
             ...v.diffTable.map(
@@ -777,7 +876,10 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
                     Expanded(
                       flex: 3,
                       child: Text(
-                        'Information proposée : ${d.claimedValue}',
+                        tr(
+                          'Statement: ${d.claimedValue}',
+                          'Information proposée : ${d.claimedValue}',
+                        ),
                         style: const TextStyle(
                           fontSize: 11,
                           color: AppTheme.inkSecondary,
@@ -787,7 +889,10 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
                     Expanded(
                       flex: 4,
                       child: Text(
-                        'Archives : ${d.archivalValue}',
+                        tr(
+                          'Archives: ${d.archivalValue}',
+                          'Archives : ${d.archivalValue}',
+                        ),
                         style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
@@ -820,28 +925,40 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
   String _verdictLabel(String verdict) {
     switch (verdict) {
       case 'VERIFIED':
-        return 'Information corroborée par les archives';
+        return tr(
+          'Statement corroborated by the archives',
+          'Information corroborée par les archives',
+        );
       case 'PARTIALLY_VERIFIED':
-        return 'Information partiellement corroborée';
+        return tr(
+          'Statement partly corroborated',
+          'Information partiellement corroborée',
+        );
       case 'CONTRADICTED':
-        return 'Information en contradiction avec les sources';
+        return tr(
+          'Statement contradicted by the sources',
+          'Information en contradiction avec les sources',
+        );
       default:
-        return 'Information non vérifiable avec les sources consultées';
+        return tr(
+          'Statement cannot be verified with the sources consulted',
+          'Information non vérifiable avec les sources consultées',
+        );
     }
   }
 
   String _diffStatus(String status) {
     switch (status) {
       case 'MATCH':
-        return 'Concorde';
+        return tr('Matches', 'Concorde');
       case 'MISMATCH':
-        return 'Diffère';
+        return tr('Differs', 'Diffère');
       case 'IMPUTED':
-        return 'Estimation';
+        return tr('Estimate', 'Estimation');
       case 'MISSING':
-        return 'Non documenté';
+        return tr('Not documented', 'Non documenté');
       default:
-        return 'À examiner';
+        return tr('To review', 'À examiner');
     }
   }
 
@@ -857,8 +974,10 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
                 controller: _searchController,
                 style: const TextStyle(fontSize: 13),
                 decoration: InputDecoration(
-                  hintText:
-                      'Rechercher un nom, un navire, un port ou une archive…',
+                  hintText: tr(
+                    'Search for a name, a vessel, a port or an archive…',
+                    'Rechercher un nom, un navire, un port ou une archive…',
+                  ),
                   filled: true,
                   fillColor: AppTheme.surfaceBg,
                   contentPadding: const EdgeInsets.symmetric(
@@ -880,7 +999,7 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
                 backgroundColor: AppTheme.crimsonAccent,
                 foregroundColor: Colors.white,
               ),
-              child: const Text('Chercher'),
+              child: Text(tr('Search', 'Chercher')),
             ),
           ],
         ),
@@ -902,6 +1021,10 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
                   ),
                   selected: sel,
                   selectedColor: AppTheme.crimsonAccent,
+                  backgroundColor: AppTheme.surfaceBg,
+                  side: BorderSide(
+                    color: sel ? AppTheme.crimsonAccent : AppTheme.borderCol,
+                  ),
                   onSelected: (_) {
                     setState(() => _selectedEntityFilter = f['id']!);
                     _runSearch();
@@ -930,11 +1053,14 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
         else if (res != null)
           ...res.results.isEmpty
               ? [
-                  const Padding(
-                    padding: EdgeInsets.all(16),
+                  Padding(
+                    padding: const EdgeInsets.all(16),
                     child: Text(
-                      'Aucune notice ne correspond à cette recherche.',
-                      style: TextStyle(color: AppTheme.inkSecondary),
+                      tr(
+                        'No record matches this search.',
+                        'Aucune notice ne correspond à cette recherche.',
+                      ),
+                      style: const TextStyle(color: AppTheme.inkSecondary),
                     ),
                   ),
                 ]

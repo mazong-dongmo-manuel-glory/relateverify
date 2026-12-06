@@ -28,7 +28,7 @@ func (m *localLiteRTModel) Capabilities() model.Capabilities { return model.Capa
 
 func (m *localLiteRTModel) initialize(path, libraryPath string) error {
 	if strings.TrimSpace(path) == "" {
-		return fmt.Errorf("fichier local Gemma introuvable; placez gemma-4-E2B-it.litertlm dans data/models")
+		return fmt.Errorf("local Gemma file not found; place gemma-4-E2B-it.litertlm in data/models")
 	}
 	return m.initializeNative(path, libraryPath)
 }
@@ -53,7 +53,7 @@ func (m *localLiteRTModel) GenerateContent(ctx context.Context, req *model.LLMRe
 			}
 		}
 		if strings.TrimSpace(prompt) == "" {
-			if !yield(nil, fmt.Errorf("requête de génération vide")) {
+			if !yield(nil, fmt.Errorf("empty generation request")) {
 				return
 			}
 			return

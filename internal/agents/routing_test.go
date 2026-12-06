@@ -43,7 +43,9 @@ func TestAgentRouting(t *testing.T) {
 	}{
 		// A scoped count is aggregated over the matching voyages…
 		{"Combien de captifs ont été débarqués à Cuba en 1820 ?", "aggregate_voyages", []string{"En 1820", "« cuba »"}},
-		{"How many captives were disembarked in Virginia between 1700 and 1750?", "aggregate_voyages", []string{"Entre 1700 et 1750", "« virginia »"}},
+		// The summary is written in the language of the question.
+		{"How many captives were disembarked in Virginia between 1700 and 1750?", "aggregate_voyages", []string{"Between 1700 and 1750", "“virginia”", "people disembarked"}},
+		{"How many voyages reached Jamaica between 1780 and 1790?", "aggregate_voyages", []string{"Between 1780 and 1790", "“jamaica”"}},
 		{"Combien de voyages en 1790 ?", "aggregate_voyages", []string{"En 1790", "tous lieux"}},
 		// …and only an unscoped one gets the whole-database overview.
 		{"Combien de voyages au total ?", "database_overview", nil},
@@ -54,6 +56,13 @@ func TestAgentRouting(t *testing.T) {
 		{"Quels sont les ports proches de la Havane ?", "find_nearby_ports", []string{"Havana"}},
 		{"Which ports are near Ouidah?", "find_nearby_ports", []string{"Whydah"}},
 		{"Which ship carried Cudjo Lewis?", "verify_historical_claim", []string{"Clotilda"}},
+		// Both ends of a connection resolve to the entity that carries every
+		// word of the name, not to the first index hit on one of its words.
+		{"What is the connection between Dosset, Pierre and Royal African Company?", "find_shortest_connection", []string{"Dosset, Pierre", "Royal African Company"}},
+		{"Quel est le lien entre Dosset, Pierre et Royal African Company ?", "find_shortest_connection", []string{"Dosset, Pierre", "Royal African Company"}},
+		// A statement about a vessel absent from the archives is reported as
+		// unverified instead of being answered with loosely matching records.
+		{"In 1811, the brig Étoile-du-Matin disembarked 320 captives at Charleston under Captain Jean Morel.", "verify_historical_claim", []string{"Unverified"}},
 	}
 	for _, tc := range cases {
 		pack, err := pipeline.RetrieveForAgent(ctx, tc.question)
@@ -76,6 +85,22 @@ func TestAgentRouting(t *testing.T) {
 	pack, err := pipeline.RetrieveForAgent(ctx, "Quels sont les ports proches de Zzyzx ?")
 	if err == nil && strings.HasPrefix(pack.ToolUsed, "find_nearby_ports") {
 		t.Errorf("unknown place answered with nearby ports: %s", pack.FallbackSummary)
+	}
+}
+
+func TestQuestionLanguage(t *testing.T) {
+	for question, french := range map[string]bool{
+		"Combien de voyages en 1790 ?":                                                   true,
+		"Quels sont les ports proches de la Havane ?":                                    true,
+		"En 1792, le navire français La Concorde a débarqué 450 personnes à la Barbade.": true,
+		"How many voyages reached Jamaica between 1780 and 1790?":                        false,
+		"In 1792, the French ship La Concorde disembarked 450 people at Barbados.":       false,
+		"In 1784, the ship L'Aurore embarked 350 people at Ouidah.":                      false,
+		"Who was Olaudah Equiano?":                                                       false,
+	} {
+		if got := agents.IsFrenchQuestion(question); got != french {
+			t.Errorf("IsFrenchQuestion(%q) = %v, want %v", question, got, french)
+		}
 	}
 }
 

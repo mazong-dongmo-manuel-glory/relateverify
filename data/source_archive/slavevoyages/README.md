@@ -15,7 +15,7 @@ Copies de travail, téléchargées le **5 décembre 2026** depuis les pages et t
 | `versions/tastdb-2016.csv` | Révision transatlantique, 35 938 enregistrements | Version historique |
 | `documentation/SPSS_Codebook_2019.pdf` | Définitions des variables et codes de la base transatlantique | Codebook officiel téléchargé |
 | `documentation/2010-estimates-excel.xlsx` | Feuilles d’estimations historiques | Fichier officiel téléchargé |
-| `documentation/2010-estimates-method.pdf` | Méthode de calcul des estimations | Document officiel téléchargé |
+| [Méthode de calcul des estimations](https://legacy-aws.slavevoyages.org/documents/download/2010estimates-method.pdf) (Eltis et Lachance, 2010) | Essai signé expliquant les estimations | Non recopié ici : la republication d’un essai demande l’accord de ses auteurs; le lien pointe vers le document officiel |
 
 Les totaux sont ceux des fichiers récupérés, en excluant la ligne d’en-tête. Les exports courants ont été obtenus par l’outil d’export des tableaux du site. Le site affiche 75 237 entrées African Origins, mais le tableau ne proposait pas de téléchargement complet accessible pendant la collecte. Le CSV local des noms reste donc une version antérieure et ne doit pas être présenté comme l’export actuel.
 
@@ -57,4 +57,4 @@ Sources officielles:
 
 Selon les conditions du site, les données historiques issues des sources sont dans le domaine public; les données imputées et les estimations sont diffusées sous licence **CC BY-NC 3.0** et nécessitent attribution et usage non commercial. Vérifier la licence attachée à chaque composante avant toute redistribution. Les images d’archives en haute résolution nécessitent l’autorisation de leur dépôt de conservation; les essais attribués peuvent relever des droits de leurs auteurs. Cette collecte n’a donc pas aspiré les images ni les textes éditoriaux. Elle archive les tableaux et documents téléchargeables retenus ci-dessus, pas l’intégralité des pages, médias ou dossiers d’archives externes référencés par le site.
 
-Cette archive est un instantané documentaire local. Elle n’est pas encore incorporée dans `data/slavery_archives.rl`; ce fichier reste l’index de l’application jusqu’à une reconstruction complète et vérifiée du graphe natif.
+Cette archive est un instantané documentaire local. `make build-enriched` l’ajoute au graphe de base `data/slavery_archives.rl`, qui n’est pas modifié, pour produire `data/slavery_archives_enriched.rl`, le graphe ouvert par l’application.

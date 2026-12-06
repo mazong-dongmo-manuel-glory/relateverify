@@ -26,7 +26,7 @@ func (m *localLiteRTModel) initializeNative(modelPath, libraryPath string) error
 		return nil
 	}
 	if libraryPath == "" {
-		return fmt.Errorf("bibliothèque LiteRT-LM introuvable dans l'application")
+		return fmt.Errorf("LiteRT-LM library not found in the application")
 	}
 	cLibrary := C.CString(libraryPath)
 	cModel := C.CString(modelPath)
@@ -34,26 +34,60 @@ func (m *localLiteRTModel) initializeNative(modelPath, libraryPath string) error
 	defer C.free(unsafe.Pointer(cModel))
 	var engine C.uintptr_t
 	if code := C.rv_litert_open(cLibrary, cModel, &engine); code != 0 {
-		return fmt.Errorf("initialisation Gemma : %s", C.GoString(C.rv_litert_error()))
+		return fmt.Errorf("Gemma initialization: %s", C.GoString(C.rv_litert_error()))
 	}
 	m.engine = uintptr(engine)
 	m.path = modelPath
 	return nil
 }
 
+// systemInstruction frames every answer of the local model.
+const systemInstruction = "You are a guide to historical archives. Answer in the language of the question, with precision and nuance. Base every statement only on the facts provided, and mention uncertainties only when the facts state them. Do not invent any fact."
+
+// textContent encodes text as the list of typed content parts used by
+// LiteRT-LM's conversation API.
+func textContent(text string) []map[string]string {
+	return []map[string]string{{"type": "text", "text": text}}
+}
+
+// userMessage encodes a user turn: a role and its content parts. A message
+// without a "content" list reaches the model empty.
+func userMessage(text string) (string, error) {
+	message, err := json.Marshal(map[string]any{"role": "user", "content": textContent(text)})
+	return string(message), err
+}
+
+// systemMessage encodes the system instruction. The conversation config takes
+// the content parts alone, not a whole message with a role.
+func systemMessage(text string) (string, error) {
+	content, err := json.Marshal(textContent(text))
+	return string(content), err
+}
+
 func (m *localLiteRTModel) generateNative(prompt string) (string, error) {
-	message, err := json.Marshal(map[string]any{
-		"role":  "user",
-		"parts": []map[string]string{{"text": prompt}},
-	})
+	system, err := systemMessage(systemInstruction)
 	if err != nil {
 		return "", err
 	}
-	cPrompt := C.CString(string(message))
-	defer C.free(unsafe.Pointer(cPrompt))
+	message, err := userMessage(prompt)
+	if err != nil {
+		return "", err
+	}
+	return m.sendNative(system, message)
+}
+
+// sendNative sends already encoded messages and returns the text of the reply.
+func (m *localLiteRTModel) sendNative(systemJSON, messageJSON string) (string, error) {
+	var cSystem *C.char
+	if systemJSON != "" {
+		cSystem = C.CString(systemJSON)
+		defer C.free(unsafe.Pointer(cSystem))
+	}
+	cMessage := C.CString(messageJSON)
+	defer C.free(unsafe.Pointer(cMessage))
 	var output *C.char
-	if code := C.rv_litert_answer(C.uintptr_t(m.engine), cPrompt, &output); code != 0 {
-		return "", fmt.Errorf("génération Gemma : %s", C.GoString(C.rv_litert_error()))
+	if code := C.rv_litert_answer(C.uintptr_t(m.engine), cSystem, cMessage, &output); code != 0 {
+		return "", fmt.Errorf("Gemma generation: %s", C.GoString(C.rv_litert_error()))
 	}
 	defer C.rv_litert_free_string(output)
 	var response any
@@ -63,7 +97,7 @@ func (m *localLiteRTModel) generateNative(prompt string) (string, error) {
 	if text := responseText(response); text != "" {
 		return text, nil
 	}
-	return "", fmt.Errorf("Gemma n'a pas renvoyé de texte")
+	return "", fmt.Errorf("Gemma returned no text")
 }
 
 func responseText(value any) string {

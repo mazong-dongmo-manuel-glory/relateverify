@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import 'app_language.dart';
 
 /// Previous / next controls for a paged result list. Hidden when everything
 /// fits on one page.
@@ -35,11 +36,17 @@ class ResultPager extends StatelessWidget {
           TextButton.icon(
             onPressed: page > 1 ? () => onPageChanged(page - 1) : null,
             icon: const Icon(Icons.chevron_left, size: 16),
-            label: const Text('Précédent', style: TextStyle(fontSize: 11)),
+            label: Text(
+              tr('Previous', 'Précédent'),
+              style: const TextStyle(fontSize: 11),
+            ),
           ),
           Flexible(
             child: Text(
-              '$first–$last sur $total  ·  page $page / $pages',
+              tr(
+                '$first–$last of $total  ·  page $page / $pages',
+                '$first–$last sur $total  ·  page $page / $pages',
+              ),
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontSize: 11,
@@ -51,7 +58,10 @@ class ResultPager extends StatelessWidget {
             onPressed: page < pages ? () => onPageChanged(page + 1) : null,
             iconAlignment: IconAlignment.end,
             icon: const Icon(Icons.chevron_right, size: 16),
-            label: const Text('Suivant', style: TextStyle(fontSize: 11)),
+            label: Text(
+              tr('Next', 'Suivant'),
+              style: const TextStyle(fontSize: 11),
+            ),
           ),
         ],
       ),

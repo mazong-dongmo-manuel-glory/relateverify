@@ -7,6 +7,7 @@ import 'package:flutter_edge_ai_litertlm/flutter_edge_ai_litertlm.dart';
 import 'core/ai/relate_agent_service.dart';
 import 'core/ffi/go_engine.dart';
 import 'ui/features/home_screen.dart';
+import 'ui/presentation/app_language.dart';
 import 'ui/theme/app_theme.dart';
 
 void main() async {
@@ -41,11 +42,16 @@ class RelateVerifyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'RelateVerify — SlaveVoyages & Gemma 4 E2B Desktop',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.darkTheme,
-      home: const HomeScreen(),
+    // Every workspace reads its labels when it is built, so a language change
+    // rebuilds the shell under a new key.
+    return ValueListenableBuilder<AppLanguage>(
+      valueListenable: AppLocale.language,
+      builder: (context, language, _) => MaterialApp(
+        title: 'RelateVerify — SlaveVoyages & Gemma 4 E2B Desktop',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.darkTheme,
+        home: HomeScreen(key: ValueKey(language)),
+      ),
     );
   }
 }
@@ -74,9 +80,12 @@ class StartupErrorApp extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Les archives n’ont pas pu être ouvertes',
-                    style: TextStyle(
+                  Text(
+                    tr(
+                      'The archives could not be opened',
+                      'Les archives n’ont pas pu être ouvertes',
+                    ),
+                    style: const TextStyle(
                       fontFamily: 'serif',
                       fontSize: 20,
                       fontWeight: FontWeight.w600,
@@ -84,12 +93,18 @@ class StartupErrorApp extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  const Text(
-                    'Le moteur d’archives intégré n’a pas démarré. '
-                    'Réinstallez l’application ou, depuis les sources, '
-                    'reconstruisez la bibliothèque native (make build-macos, '
-                    'make build-linux ou make build-windows).',
-                    style: TextStyle(
+                  Text(
+                    tr(
+                      'The embedded archive engine did not start. '
+                          'Reinstall the application or, from the sources, '
+                          'rebuild the native library (make build-macos, '
+                          'make build-linux or make build-windows).',
+                      'Le moteur d’archives intégré n’a pas démarré. '
+                          'Réinstallez l’application ou, depuis les sources, '
+                          'reconstruisez la bibliothèque native (make build-macos, '
+                          'make build-linux ou make build-windows).',
+                    ),
+                    style: const TextStyle(
                       fontSize: 13,
                       height: 1.45,
                       color: AppTheme.inkSecondary,

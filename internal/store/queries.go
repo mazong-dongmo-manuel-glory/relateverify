@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	relate "github.com/relatedb/relate/clients/go"
 )
@@ -910,6 +911,11 @@ func idPropForLabel(lbl string) string {
 	}
 }
 
+// findBestEntityNode resolves a free-text name to one node. Each label's
+// full-text index proposes a few candidates; the one whose name contains the
+// most words of the query wins, so "Royal African Company" resolves to that
+// owner rather than to a captain named "Company". Between equally complete
+// matches the label order below decides, then the index's own ranking.
 func (s *RelateStore) findBestEntityNode(q string) (any, string, string, error) {
 	term := sanitizeFTSTerm(q)
 	if term == "" {
@@ -919,19 +925,58 @@ func (s *RelateStore) findBestEntityNode(q string) (any, string, string, error) 
 		cypher string
 		lbl    string
 	}{
-		{`MATCH (n:Captain) SEARCH n IN (FULLTEXT INDEX captain_fts FOR $t LIMIT 1) RETURN n.captainId, n.name`, "Captain"},
-		{`MATCH (n:Owner) SEARCH n IN (FULLTEXT INDEX owner_fts FOR $t LIMIT 1) RETURN n.ownerId, n.name`, "Owner"},
-		{`MATCH (n:Vessel) SEARCH n IN (FULLTEXT INDEX vessel_fts FOR $t LIMIT 1) RETURN n.vesselId, n.name`, "Vessel"},
-		{`MATCH (n:Person) SEARCH n IN (FULLTEXT INDEX person_fts FOR $t LIMIT 1) RETURN n.personId, n.name`, "Person"},
-		{`MATCH (n:Place) SEARCH n IN (FULLTEXT INDEX place_fts FOR $t LIMIT 1) RETURN n.placeId, n.name`, "Place"},
-		{`MATCH (n:ArchiveNode) SEARCH n IN (FULLTEXT INDEX archive_node_fts FOR $t LIMIT 1) RETURN n.id, n.name`, "ArchiveNode"},
+		{`MATCH (n:Captain) SEARCH n IN (FULLTEXT INDEX captain_fts FOR $t LIMIT 5) RETURN n.captainId, n.name`, "Captain"},
+		{`MATCH (n:Owner) SEARCH n IN (FULLTEXT INDEX owner_fts FOR $t LIMIT 5) RETURN n.ownerId, n.name`, "Owner"},
+		{`MATCH (n:Vessel) SEARCH n IN (FULLTEXT INDEX vessel_fts FOR $t LIMIT 5) RETURN n.vesselId, n.name`, "Vessel"},
+		{`MATCH (n:Person) SEARCH n IN (FULLTEXT INDEX person_fts FOR $t LIMIT 5) RETURN n.personId, n.name`, "Person"},
+		{`MATCH (n:Place) SEARCH n IN (FULLTEXT INDEX place_fts FOR $t LIMIT 5) RETURN n.placeId, n.name`, "Place"},
+		{`MATCH (n:ArchiveNode) SEARCH n IN (FULLTEXT INDEX archive_node_fts FOR $t LIMIT 5) RETURN n.id, n.name`, "ArchiveNode"},
 	}
+	wanted := nameWords(term)
+	var bestID any
+	bestLabel, bestName, bestCoverage := "", "", 0
 	for _, sc := range searches {
-		if res, err := s.Query(sc.cypher, map[string]any{"t": term}); err == nil && len(res.Rows) > 0 {
-			return asString(res.Rows[0][0]), sc.lbl, asString(res.Rows[0][1]), nil
+		res, err := s.Query(sc.cypher, map[string]any{"t": term})
+		if err != nil {
+			continue
+		}
+		for _, row := range res.Rows {
+			name := asString(row[1])
+			have := nameWords(name)
+			coverage := 0
+			for word := range wanted {
+				if have[word] {
+					coverage++
+				}
+			}
+			// A candidate the index returned without sharing a whole word
+			// (stemming, prefixes) still counts as a match of last resort.
+			if coverage == 0 {
+				coverage = -1
+			}
+			if bestID == nil || coverage > bestCoverage {
+				bestID, bestLabel, bestName, bestCoverage = asString(row[0]), sc.lbl, name, coverage
+			}
+		}
+		if bestCoverage == len(wanted) {
+			break
 		}
 	}
-	return nil, "", "", fmt.Errorf("not found")
+	if bestID == nil {
+		return nil, "", "", fmt.Errorf("not found")
+	}
+	return bestID, bestLabel, bestName, nil
+}
+
+// nameWords returns the set of lower-cased words in a name.
+func nameWords(name string) map[string]bool {
+	words := map[string]bool{}
+	for _, w := range strings.FieldsFunc(strings.ToLower(name), func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
+	}) {
+		words[w] = true
+	}
+	return words
 }
 
 var cypherWriteClauses = map[string]bool{

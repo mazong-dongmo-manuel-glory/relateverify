@@ -1,20 +1,32 @@
 # RelateVerify Desktop (`desktop/`)
 
-Native **macOS, Windows & Linux** Flutter Desktop application embedding **Relate by Neo4j (`.rl`)** via **Go FFI** and an on-device **Google `Gemma 4 E2B` Agent (`flutter_edge_ai` + `flutter_edge_ai_litertlm` / `LiteRT-LM`)** — **100% in-process, zero HTTP server**.
+Flutter desktop application for macOS, Windows and Linux. It embeds the Relate store and the Go engine in its own process; there is no server. The project overview, screenshots and setup are in the [root README](../README.md).
 
-## In-Process Desktop Stack
-1. **Storage (`../data/slavery_archives.rl`, 27.03 MB):** Opened directly from disk (or extracted from desktop bundle assets) with `relate.OpenReadOnly` (186,861 nodes, 827,778 relationships, 25 native indexes).
-2. **Graph & Audit Engine (`lib/core/ffi/go_engine.dart`):** Calls `cmd/embedded/main.go` directly in memory via `dart:ffi`:
-   - **macOS (`arm64`):** `bin/librelateverify.dylib`
-   - **Linux (`x64` / `arm64`):** `bin/librelateverify.so` (auto-bundled into `bundle/lib/` by `linux/CMakeLists.txt`)
-   - **Windows (`x64`):** `bin/relateverify.dll` (auto-bundled alongside `relateverify.exe` by `windows/CMakeLists.txt`)
-3. **On-Device Gemma 4 E2B Agent (`lib/core/ai/relate_agent_service.dart`):** Runs `LiteRtLmModels.gemma4E2bIt.generic` (`gemma-4-E2B-it.litertlm`) through `flutter_edge_ai` + `flutter_edge_ai_litertlm` (`LiteRtLmEngine`, `ActivationDataType.float32` on Metal / D3D12 / Vulkan / CPU for exact date and captive-count fidelity). Supports both pre-staged offline loading (`data/models/gemma-4-E2B-it.litertlm`) and automatic catalog installation, plus native Gemma 4 function calling (`Tool`).
+## How the pieces fit
 
-## Build & Run
+1. **Store.** `lib/core/ffi/go_engine.dart` looks for `data/slavery_archives_enriched.rl` next to the working directory or the executable, and otherwise extracts the copy bundled in `assets/data/`. The Go engine opens it with `relate.OpenReadOnly`.
+2. **Engine.** Dart calls the Go library built from `../cmd/embedded` through `dart:ffi`, on background isolates:
+   - macOS: `bin/librelateverify.dylib`
+   - Linux: `bin/librelateverify.so`, copied into `bundle/lib/` by `linux/CMakeLists.txt`
+   - Windows: `bin/relateverify.dll`, copied next to the executable by `windows/CMakeLists.txt`
+3. **Local model.** `lib/core/ai/relate_agent_service.dart` installs Gemma 4 E2B (`gemma-4-E2B-it.litertlm`) with `flutter_edge_ai`, from `data/models/` when the file was pre-staged or from the model catalog otherwise, then hands its path to the Go engine. Retrieval, the ADK agent and generation through the LiteRT-LM C API all run in Go. Until the model is ready, the assistant shows the engine's factual summaries.
+4. **Language.** `lib/ui/presentation/app_language.dart` holds the interface language (English, or French on a French system) and the `tr(en, fr)` helper used by every screen. The sidebar switch changes it at runtime.
+
+## Build and run
+
+From the repository root:
 
 ```bash
-# From the repository root:
 make run-macos     # macOS
 make run-linux     # Linux
 make run-windows   # Windows
 ```
+
+## Tests
+
+```bash
+make build-linux            # or build-macos / build-windows: the engine library the tests load
+cd desktop && flutter test
+```
+
+`test/widget_test.dart` covers the shell, the language switch and the labels. `test/engine_integration_test.dart` runs through the real engine library and the committed store, and is skipped when the library has not been built.

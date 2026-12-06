@@ -92,6 +92,19 @@ void main() {
     expect(cuba['tool_used'], startsWith('aggregate_voyages'));
     expect(cuba['fallback_summary'], contains('En 1820'));
 
+    // The summary follows the language of the question.
+    final jamaica = await api.retrieveAgentContext(
+      'How many voyages reached Jamaica between 1780 and 1790?',
+    );
+    expect(jamaica['tool_used'], startsWith('aggregate_voyages'));
+    expect(jamaica['fallback_summary'], contains('Between 1780 and 1790'));
+
+    // A vessel absent from the archives is reported as unverified.
+    final invented = await api.retrieveAgentContext(
+      'In 1811, the brig Étoile-du-Matin disembarked 320 captives at Charleston.',
+    );
+    expect(invented['verdict'], 'UNVERIFIED');
+
     final equiano = await api.retrieveAgentContext(
       'Qui était Olaudah Equiano ?',
     );
