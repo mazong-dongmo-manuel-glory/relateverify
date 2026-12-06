@@ -7,6 +7,7 @@
 [![Desktop](https://img.shields.io/badge/Desktop-Flutter%20macOS%20%E2%80%A2%20Windows%20%E2%80%A2%20Linux-02569B?style=for-the-badge&logo=flutter)](./desktop)
 [![Local model](https://img.shields.io/badge/Local%20model-Gemma%204%20E2B%20(LiteRT--LM)-9E2A2B?style=for-the-badge)](./internal/agents)
 [![License](https://img.shields.io/badge/License-Apache%202.0-10B981?style=for-the-badge)](./LICENSE)
+[![CI](https://github.com/mazong-dongmo-manuel-glory/relateverify/actions/workflows/ci.yml/badge.svg)](https://github.com/mazong-dongmo-manuel-glory/relateverify/actions/workflows/ci.yml)
 
 > Built for the **[Relate by Neo4j Hackathon](https://relate.devpost.com/)** — *"Context, connected"*. GitHub topic: `relate`.
 
@@ -143,7 +144,7 @@ make eval   # 60-claim benchmark, about 2 minutes
 
 **Prerequisites:** Go `>= 1.26.10`, Flutter `>= 3.44` with the desktop target enabled, and the platform toolchain:
 
-- **macOS 14+:** Xcode 16.
+- **macOS:** Xcode 26.1.1 or later. Xcode 16 cannot build a dependency of the model downloader (`connectivity_plus`), which uses the macOS 26 SDK.
 - **Linux:** `sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev lld`. On Ubuntu 24.04, add `libstdc++-14-dev` if the linker cannot find `-lstdc++`.
 - **Windows:** Visual Studio with the "Desktop development with C++" workload.
 
@@ -152,6 +153,8 @@ make run-macos     # macOS (Apple Silicon)
 make run-linux     # Linux
 make run-windows   # Windows
 ```
+
+[CI](./.github/workflows/ci.yml) builds the engine and the application and runs the tests on Linux and on macOS (Xcode 26.3) for every change. Windows is not covered by CI.
 
 What to expect on first launch:
 
