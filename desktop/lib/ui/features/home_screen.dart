@@ -21,7 +21,8 @@ class _HomeScreenState extends State<HomeScreen> {
   /// archives — on its first visit, then stays alive in the stack.
   final Set<int> _visited = {1};
   String? _forwardedClaim;
-  String? _graphSearch;
+  GraphFocus? _graphFocus;
+  int _graphToken = 0;
 
   final List<_DestinationItem> _destinations = const [
     _DestinationItem(
@@ -63,6 +64,20 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  void _openGraph(String label, {String? nodeId}) {
+    final query = label.trim();
+    if (query.isEmpty && (nodeId == null || nodeId.trim().isEmpty)) return;
+    setState(() {
+      _graphToken += 1;
+      _graphFocus = GraphFocus(
+        token: _graphToken,
+        query: query.isEmpty ? nodeId!.trim() : query,
+        nodeId: nodeId,
+      );
+      _currentIndex = 4;
+    });
+  }
+
   Widget _buildContentStack() {
     _visited.add(_currentIndex);
     final screens = <Widget>[
@@ -73,33 +88,12 @@ class _HomeScreenState extends State<HomeScreen> {
             _currentIndex = 3;
           });
         },
+        onOpenGraph: _openGraph,
       ),
-      RoutesScreen(
-        onExplorePlaceLinks: (place) {
-          setState(() {
-            _graphSearch = place;
-            _currentIndex = 4;
-          });
-        },
-      ),
-      NamesScreen(
-        onAskGraphRAG: (name) {
-          setState(() {
-            _forwardedClaim = 'Qui était $name et quel navire a-t-il côtoyé ?';
-            _currentIndex = 3;
-          });
-        },
-      ),
-      GraphRAGScreen(
-        initialQuery: _forwardedClaim,
-        onOpenEntity: (name) {
-          setState(() {
-            _graphSearch = name;
-            _currentIndex = 4;
-          });
-        },
-      ),
-      GraphScreen(initialSearch: _graphSearch),
+      RoutesScreen(onExplorePlaceLinks: (place) => _openGraph(place)),
+      NamesScreen(onOpenGraph: _openGraph),
+      GraphRAGScreen(initialQuery: _forwardedClaim, onOpenEntity: _openGraph),
+      GraphScreen(focus: _graphFocus),
     ];
     return IndexedStack(
       index: _currentIndex,

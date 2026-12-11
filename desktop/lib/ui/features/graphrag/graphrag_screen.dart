@@ -10,7 +10,7 @@ import '../../theme/app_theme.dart';
 
 class GraphRAGScreen extends StatefulWidget {
   final String? initialQuery;
-  final ValueChanged<String>? onOpenEntity;
+  final void Function(String label, {String? nodeId})? onOpenEntity;
 
   const GraphRAGScreen({super.key, this.initialQuery, this.onOpenEntity});
 
@@ -543,7 +543,8 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
               height: 1.48,
             ),
           ),
-          if (turn.evidenceGraph != null && turn.evidenceGraph!.nodes.isNotEmpty) ...[
+          if (turn.evidenceGraph != null &&
+              turn.evidenceGraph!.nodes.isNotEmpty) ...[
             const SizedBox(height: 12),
             const Text(
               'Éléments reliés dans les archives',
@@ -560,25 +561,34 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
               children: turn.evidenceGraph!.nodes
                   .where((node) => node.name.trim().isNotEmpty)
                   .take(12)
-                  .map((node) => ActionChip(
-                        visualDensity: VisualDensity.compact,
-                        avatar: Icon(Icons.account_tree_outlined,
-                            size: 14, color: AppTheme.crimsonAccent),
-                        label: Text(
-                          '${node.name} · ${PublicLabels.entityType(node.label)}',
-                          style: const TextStyle(fontSize: 10.5),
-                        ),
-                        onPressed: widget.onOpenEntity == null
-                            ? null
-                            : () => widget.onOpenEntity!(node.name),
-                      ))
+                  .map(
+                    (node) => ActionChip(
+                      visualDensity: VisualDensity.compact,
+                      avatar: Icon(
+                        Icons.account_tree_outlined,
+                        size: 14,
+                        color: AppTheme.crimsonAccent,
+                      ),
+                      label: Text(
+                        '${node.name} · ${PublicLabels.entityType(node.label)}',
+                        style: const TextStyle(fontSize: 10.5),
+                      ),
+                      onPressed: widget.onOpenEntity == null
+                          ? null
+                          : () => widget.onOpenEntity!(
+                              node.name,
+                              nodeId: node.id,
+                            ),
+                    ),
+                  )
                   .toList(),
             ),
             if (turn.evidenceGraph!.edges.isNotEmpty) ...[
               const SizedBox(height: 5),
               ...turn.evidenceGraph!.edges.take(4).map((edge) {
                 final names = {
-                  for (final node in turn.evidenceGraph!.nodes) node.id: node.name,
+                  for (final node in turn.evidenceGraph!.nodes)
+                    node.id: node.name,
                 };
                 final from = names[edge.source] ?? edge.source;
                 final to = names[edge.target] ?? edge.target;
@@ -939,60 +949,75 @@ class _GraphRAGScreenState extends State<GraphRAGScreen> {
                   ),
                 ]
               : res.results.map(
-                  (m) => Container(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    padding: const EdgeInsets.all(11),
-                    decoration: BoxDecoration(
+                  (m) => Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Material(
                       color: AppTheme.surfaceBg,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppTheme.borderCol),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              PublicLabels.entityType(m.entityType),
-                              style: const TextStyle(
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w800,
-                                color: AppTheme.crimsonAccent,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: widget.onOpenEntity == null
+                            ? null
+                            : () => widget.onOpenEntity!(m.title, nodeId: m.id),
+                        child: Container(
+                          padding: const EdgeInsets.all(11),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: AppTheme.borderCol),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                PublicLabels.entityType(m.entityType),
+                                style: const TextStyle(
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppTheme.crimsonAccent,
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          m.title,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: AppTheme.inkPrimary,
+                              const SizedBox(height: 3),
+                              Text(
+                                m.title,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppTheme.inkPrimary,
+                                ),
+                              ),
+                              if (m.subtitle.isNotEmpty)
+                                Text(
+                                  m.subtitle,
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    color: AppTheme.inkSecondary,
+                                  ),
+                                ),
+                              if (m.snippet.isNotEmpty) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  m.snippet,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: AppTheme.inkMuted,
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(height: 6),
+                              const Text(
+                                'Voir le graphe et les connexions  →',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppTheme.crimsonAccent,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        if (m.subtitle.isNotEmpty)
-                          Text(
-                            m.subtitle,
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              color: AppTheme.inkSecondary,
-                            ),
-                          ),
-                        if (m.snippet.isNotEmpty) ...[
-                          const SizedBox(height: 4),
-                          Text(
-                            m.snippet,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: AppTheme.inkMuted,
-                            ),
-                          ),
-                        ],
-                      ],
+                      ),
                     ),
                   ),
                 ),

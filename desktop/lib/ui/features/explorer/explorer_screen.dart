@@ -8,8 +8,9 @@ import '../../presentation/result_pager.dart';
 
 class ExplorerScreen extends StatefulWidget {
   final Function(String claim)? onVerifyClaim;
+  final void Function(String label, {String? nodeId})? onOpenGraph;
 
-  const ExplorerScreen({super.key, this.onVerifyClaim});
+  const ExplorerScreen({super.key, this.onVerifyClaim, this.onOpenGraph});
 
   @override
   State<ExplorerScreen> createState() => _ExplorerScreenState();
@@ -198,6 +199,37 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
               if (v.outcome.isNotEmpty)
                 _buildDetailRow('Issue documentée', v.outcome),
               const SizedBox(height: 20),
+              if (widget.onOpenGraph != null)
+                SizedBox(
+                  width: double.infinity,
+                  height: 42,
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      _openVoyageGraph(v);
+                    },
+                    icon: const Icon(
+                      Icons.account_tree_outlined,
+                      size: 16,
+                      color: AppTheme.crimsonAccent,
+                    ),
+                    label: const Text(
+                      'Voir le graphe et les connexions',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                        color: AppTheme.crimsonAccent,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: AppTheme.crimsonAccent),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                    ),
+                  ),
+                ),
+              if (widget.onOpenGraph != null) const SizedBox(height: 8),
               SizedBox(
                 width: double.infinity,
                 height: 42,
@@ -241,6 +273,13 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
         );
       },
     );
+  }
+
+  void _openVoyageGraph(Voyage voyage) {
+    final open = widget.onOpenGraph;
+    if (open == null) return;
+    final vessel = PublicLabels.vessel(voyage.vesselName);
+    open(vessel.isEmpty ? voyage.id : vessel, nodeId: voyage.id);
   }
 
   Widget _buildDetailRow(String label, String value) {
@@ -568,6 +607,20 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                                 ),
                               ],
                             ),
+                            if (widget.onOpenGraph != null) ...[
+                              const SizedBox(height: 8),
+                              InkWell(
+                                onTap: () => _openVoyageGraph(v),
+                                child: const Text(
+                                  'Voir le graphe et les connexions  →',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppTheme.crimsonAccent,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),

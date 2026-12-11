@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../data/models/graphrag.dart';
 import '../../../data/models/person.dart';
 import '../../../data/services/api_service.dart';
 import '../../theme/app_theme.dart';
@@ -8,9 +7,10 @@ import '../../presentation/public_labels.dart';
 import '../../presentation/result_pager.dart';
 
 class NamesScreen extends StatefulWidget {
-  final Function(String name)? onAskGraphRAG;
+  /// Opens the graph centered on this person. [nodeId] is the archive record.
+  final void Function(String label, {String? nodeId})? onOpenGraph;
 
-  const NamesScreen({super.key, this.onAskGraphRAG});
+  const NamesScreen({super.key, this.onOpenGraph});
 
   @override
   State<NamesScreen> createState() => _NamesScreenState();
@@ -116,231 +116,13 @@ class _NamesScreenState extends State<NamesScreen> {
 
   bool _isVoyageActor(Person p) => p.role == 'captain' || p.role == 'owner';
 
-  Future<GraphNeighborhood> _loadConnections(
-    String name,
-    Person? person,
-  ) async {
-    if (person != null) {
-      try {
-        final byId = await _api.expandGraph(person.id);
-        if (byId.nodes.isNotEmpty && byId.edges.isNotEmpty) return byId;
-      } catch (_) {}
-      if (person.voyageId.isNotEmpty) {
-        final byVoyage = await _api.searchGraph(person.voyageId, limit: 40);
-        if (byVoyage.nodes.isNotEmpty) return byVoyage;
-      }
-    }
-    return _api.searchGraph(name, limit: 40);
-  }
-
-  Future<void> _showConnections(String name, {Person? person}) async {
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => Dialog(
-        backgroundColor: AppTheme.whiteBg,
-        child: SizedBox(
-          width: 560,
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: FutureBuilder(
-              future: _loadConnections(name, person),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState != ConnectionState.done) {
-                  return const SizedBox(
-                    height: 180,
-                    child: Center(child: CircularProgressIndicator()),
-                  );
-                }
-                final graph = snapshot.data;
-                if (snapshot.hasError || graph == null || graph.nodes.isEmpty) {
-                  return Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        name,
-                        style: const TextStyle(
-                          fontFamily: 'serif',
-                          fontSize: 22,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      const Text(
-                        'Aucun lien supplémentaire n’a été retrouvé pour ce nom dans les archives consultées.',
-                      ),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          if (widget.onAskGraphRAG != null)
-                            TextButton.icon(
-                              onPressed: () {
-                                Navigator.pop(dialogContext);
-                                widget.onAskGraphRAG!(name);
-                              },
-                              icon: const Icon(Icons.hub_outlined, size: 16),
-                              label: const Text('Explorer avec le graphe'),
-                            )
-                          else
-                            const SizedBox.shrink(),
-                          TextButton(
-                            onPressed: () => Navigator.pop(dialogContext),
-                            child: const Text('Fermer'),
-                          ),
-                        ],
-                      ),
-                    ],
-                  );
-                }
-                final nodesById = {
-                  for (final node in graph.nodes) node.id: node,
-                };
-                final rootId = graph.nodes.first.id;
-                final linked = graph.nodes
-                    .where((node) => node.id != rootId)
-                    .toList();
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      name,
-                      style: const TextStyle(
-                        fontFamily: 'serif',
-                        fontSize: 22,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    if (person != null &&
-                        (person.shipName.isNotEmpty ||
-                            person.voyageId.isNotEmpty ||
-                            person.originEthnonym.isNotEmpty ||
-                            person.age > 0)) ...[
-                      const SizedBox(height: 5),
-                      Text(
-                        [
-                          if (person.originEthnonym.isNotEmpty)
-                            'Origine mentionnée : ${PublicLabels.origin(person.originEthnonym)}',
-                          if (person.age > 0) 'Âge indiqué : ${person.age} ans',
-                          if (person.shipName.isNotEmpty)
-                            'Navire : ${PublicLabels.vessel(person.shipName)}',
-                          if (person.voyageId.isNotEmpty)
-                            'Voyage : ${person.voyageId}',
-                        ].join('\n'),
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: AppTheme.inkSecondary,
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 4),
-                    Text(
-                      '${graph.edges.length} liens documentés • ${graph.nodes.length} notices associées',
-                      style: const TextStyle(
-                        color: AppTheme.inkSecondary,
-                        fontSize: 12,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxHeight: 520),
-                      child: SingleChildScrollView(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            for (final edge in graph.edges) ...[
-                              Builder(
-                                builder: (_) {
-                                  final a = nodesById[edge.source];
-                                  final b = nodesById[edge.target];
-                                  return Padding(
-                                    padding: const EdgeInsets.only(bottom: 8),
-                                    child: Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            a?.name ?? edge.source,
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.w600,
-                                              fontSize: 12,
-                                            ),
-                                          ),
-                                        ),
-                                        Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 8,
-                                          ),
-                                          child: Text(
-                                            PublicLabels.relation(edge.label),
-                                            style: const TextStyle(
-                                              color: AppTheme.crimsonAccent,
-                                              fontSize: 10,
-                                            ),
-                                          ),
-                                        ),
-                                        Expanded(
-                                          child: Text(
-                                            b?.name ?? edge.target,
-                                            textAlign: TextAlign.right,
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.w600,
-                                              fontSize: 12,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                },
-                              ),
-                            ],
-                            const Divider(),
-                            for (final node in linked) ...[
-                              ListTile(
-                                dense: true,
-                                contentPadding: EdgeInsets.zero,
-                                leading: Icon(
-                                  node.label.toLowerCase().contains('vessel')
-                                      ? Icons.directions_boat
-                                      : node.label.toLowerCase().contains(
-                                          'voyage',
-                                        )
-                                      ? Icons.route
-                                      : Icons.person_outline,
-                                  color: AppTheme.crimsonAccent,
-                                ),
-                                title: Text(
-                                  node.name,
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                subtitle: Text(
-                                  '${PublicLabels.entityType(node.label)}${node.details.entries.where((e) => e.value != null && e.value.toString().isNotEmpty && !RegExp(r'(id|uuid|element|latitude|longitude|point)', caseSensitive: false).hasMatch(e.key)).take(3).map((e) => ' • ${_detailLabel(e.key)} : ${_detailValue(e.key, e.value)}').join()}',
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed: () => Navigator.pop(dialogContext),
-                        child: const Text('Fermer'),
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
-          ),
-        ),
-      ),
-    );
+  void _openPersonGraph(Person person) {
+    final open = widget.onOpenGraph;
+    if (open == null) return;
+    final label = person.canonicalName.trim().isNotEmpty
+        ? person.canonicalName
+        : person.africanName;
+    open(label, nodeId: person.id);
   }
 
   String _formatCount(int n) {
@@ -348,45 +130,6 @@ class _NamesScreenState extends State<NamesScreen> {
       RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
       (m) => '${m[1]} ',
     );
-  }
-
-  String _detailLabel(String key) {
-    switch (key.toLowerCase()) {
-      case 'flag':
-        return 'Pavillon';
-      case 'name':
-        return 'Nom';
-      case 'shipname':
-        return 'Navire';
-      case 'yearam':
-      case 'yeardep':
-        return 'Année';
-      case 'ethnonym':
-        return 'Origine mentionnée';
-      case 'title':
-        return 'Titre du document';
-      default:
-        return key
-            .replaceAllMapped(
-              RegExp(r'([a-z])([A-Z])'),
-              (m) => '${m[1]} ${m[2]}',
-            )
-            .replaceAll('_', ' ')
-            .toLowerCase();
-    }
-  }
-
-  String _detailValue(String key, Object? value) {
-    if (value == null) return '';
-    final normalized = key.toLowerCase();
-    if (normalized.contains('flag')) return PublicLabels.flag(value.toString());
-    if (normalized.contains('port') || normalized.contains('place')) {
-      return PublicLabels.place(value.toString());
-    }
-    if (normalized.contains('vessel') || normalized.contains('ship')) {
-      return PublicLabels.vessel(value.toString());
-    }
-    return value.toString();
   }
 
   @override
@@ -595,9 +338,7 @@ class _NamesScreenState extends State<NamesScreen> {
                               '${p.arrivalPlace} (${p.arrivalYear > 0 ? p.arrivalYear : "-"})',
                         },
                     ],
-                    onTapExplore: () {
-                      _showConnections(p.canonicalName, person: p);
-                    },
+                    onTapExplore: () => _openPersonGraph(p),
                   ),
                 ),
               ),
@@ -679,121 +420,120 @@ class _NamesScreenState extends State<NamesScreen> {
         ],
       ),
       clipBehavior: Clip.antiAlias,
-      child: Stack(
-        children: [
-          // Memorial left rule (Figma 2:425 : 1px crimson line on the left side)
-          Positioned(
-            left: 0,
-            top: 12,
-            bottom: 12,
-            child: Container(
-              width: 2,
-              decoration: BoxDecoration(
-                color: AppTheme.crimsonAccent,
-                borderRadius: BorderRadius.circular(1),
+      child: InkWell(
+        onTap: onTapExplore,
+        child: Stack(
+          children: [
+            // Memorial left rule (Figma 2:425 : 1px crimson line on the left side)
+            Positioned(
+              left: 0,
+              top: 12,
+              bottom: 12,
+              child: Container(
+                width: 2,
+                decoration: BoxDecoration(
+                  color: AppTheme.crimsonAccent,
+                  borderRadius: BorderRadius.circular(1),
+                ),
               ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Classification row
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Container(
-                      height: 22,
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      decoration: BoxDecoration(
-                        color: AppTheme.crimsonLight,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        classification,
-                        style: const TextStyle(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w600,
-                          color: AppTheme.crimsonAccent,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Classification row
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Container(
+                        height: 22,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        decoration: BoxDecoration(
+                          color: AppTheme.crimsonLight,
+                          borderRadius: BorderRadius.circular(20),
                         ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          classification,
+                          style: const TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.crimsonAccent,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+
+                  // Canonical Name
+                  Text(
+                    canonicalName,
+                    style: const TextStyle(
+                      fontFamily: 'serif',
+                      fontSize: 22,
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.inkPrimary,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+
+                  // African Origin Name
+                  if (africanName.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      africanName,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontStyle: FontStyle.italic,
+                        color: AppTheme.crimsonAccent,
                       ),
                     ),
                   ],
-                ),
-                const SizedBox(height: 8),
+                  const SizedBox(height: 10),
 
-                // Canonical Name
-                Text(
-                  canonicalName,
-                  style: const TextStyle(
-                    fontFamily: 'serif',
-                    fontSize: 22,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.inkPrimary,
-                    letterSpacing: -0.3,
-                  ),
-                ),
-
-                // African Origin Name
-                if (africanName.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    africanName,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontStyle: FontStyle.italic,
-                      color: AppTheme.crimsonAccent,
+                  // Biographical Metadata Rows
+                  ...metadata.map(
+                    (m) => Padding(
+                      padding: const EdgeInsets.only(bottom: 3),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            m['label']!,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: AppTheme.inkSecondary,
+                            ),
+                          ),
+                          Text(
+                            m['val']!,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.inkPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ],
-                const SizedBox(height: 10),
+                  const SizedBox(height: 10),
 
-                // Biographical Metadata Rows
-                ...metadata.map(
-                  (m) => Padding(
-                    padding: const EdgeInsets.only(bottom: 3),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          m['label']!,
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: AppTheme.inkSecondary,
-                          ),
-                        ),
-                        Text(
-                          m['val']!,
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: AppTheme.inkPrimary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-
-                // Explore link
-                InkWell(
-                  onTap: onTapExplore,
-                  child: const Text(
-                    'Voir les sources et les liens associés  →',
+                  const Text(
+                    'Voir le graphe et les connexions  →',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                       color: AppTheme.crimsonAccent,
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

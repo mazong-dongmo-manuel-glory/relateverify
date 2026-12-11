@@ -7,10 +7,21 @@ import '../../../data/services/api_service.dart';
 import '../../theme/app_theme.dart';
 import '../../presentation/public_labels.dart';
 
-class GraphScreen extends StatefulWidget {
-  final String? initialSearch;
+/// A search result opened in the graph. [token] changes on every request so
+/// the same name can be opened again. [nodeId] expands that exact archive
+/// record when the search result carries one.
+class GraphFocus {
+  final int token;
+  final String query;
+  final String? nodeId;
 
-  const GraphScreen({super.key, this.initialSearch});
+  const GraphFocus({required this.token, required this.query, this.nodeId});
+}
+
+class GraphScreen extends StatefulWidget {
+  final GraphFocus? focus;
+
+  const GraphScreen({super.key, this.focus});
 
   @override
   State<GraphScreen> createState() => _GraphScreenState();
@@ -38,6 +49,14 @@ class _GraphScreenState extends State<GraphScreen> {
   /// overwrite the graph when its answer arrives late.
   int _requestSeq = 0;
 
+  /// Last [GraphFocus.token] already applied, so a rebuild does not relaunch it.
+  int? _appliedFocusToken;
+
+  /// Preferred record when a search result is opened, matched before the
+  /// neighborhood's first node.
+  String? _anchorId;
+  String? _anchorQuery;
+
   static const Size _canvasSize = Size(900, 760);
 
   final List<String> _quickQueries = [
@@ -51,10 +70,11 @@ class _GraphScreenState extends State<GraphScreen> {
   @override
   void initState() {
     super.initState();
-    final initialSearch = widget.initialSearch?.trim() ?? '';
-    if (initialSearch.isNotEmpty) {
-      _searchController.text = initialSearch;
-      _searchEntity(initialSearch);
+    final focus = widget.focus;
+    if (focus != null && focus.query.trim().isNotEmpty) {
+      _appliedFocusToken = focus.token;
+      _searchController.text = focus.query.trim();
+      _openFocus(focus);
     } else {
       _loadInitialGraph();
     }
@@ -63,10 +83,13 @@ class _GraphScreenState extends State<GraphScreen> {
   @override
   void didUpdateWidget(covariant GraphScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.initialSearch != oldWidget.initialSearch &&
-        (widget.initialSearch?.trim().isNotEmpty ?? false)) {
-      _searchController.text = widget.initialSearch!.trim();
-      _searchEntity(widget.initialSearch!);
+    final focus = widget.focus;
+    if (focus != null &&
+        focus.token != _appliedFocusToken &&
+        focus.query.trim().isNotEmpty) {
+      _appliedFocusToken = focus.token;
+      _searchController.text = focus.query.trim();
+      _openFocus(focus);
     }
   }
 
@@ -88,6 +111,8 @@ class _GraphScreenState extends State<GraphScreen> {
   Future<void> _searchEntity(String query) async {
     final q = query.trim();
     if (q.isEmpty) return;
+    _anchorId = null;
+    _anchorQuery = q;
     await _loadGraph(
       () => _api.searchGraph(q, limit: 20),
       reset: true,
@@ -95,6 +120,103 @@ class _GraphScreenState extends State<GraphScreen> {
           'Aucun résultat pour « $q ». Essayez un autre nom, navire ou lieu.',
       errorNotice: 'La recherche est momentanément indisponible.',
     );
+  }
+
+  /// Opens the neighborhood of a clicked search result. A known record id is
+  /// expanded directly; a name falls back to full-text search.
+  Future<void> _openFocus(GraphFocus focus) async {
+    final query = focus.query.trim();
+    final nodeId = focus.nodeId?.trim() ?? '';
+    _anchorId = nodeId.isEmpty ? null : nodeId;
+    _anchorQuery = query;
+    final request = ++_requestSeq;
+    setState(() => _isLoading = true);
+
+    GraphNeighborhood? res;
+    try {
+      if (nodeId.isNotEmpty) {
+        res = await _api.expandGraph(nodeId);
+      }
+      if (res == null || (res.nodes.isEmpty && res.edges.isEmpty)) {
+        res = await _api.searchGraph(query, limit: 24);
+      }
+    } catch (_) {
+      try {
+        res = await _api.searchGraph(query, limit: 24);
+      } catch (_) {
+        res = null;
+      }
+    }
+    if (!mounted || request != _requestSeq) return;
+
+    if (res != null && (res.nodes.isNotEmpty || res.edges.isNotEmpty)) {
+      _graphNotice = null;
+      _applyGraphData(res.nodes, res.edges, reset: true);
+      return;
+    }
+    setState(() {
+      _graphNotice = 'Aucun lien documenté pour « $query ».';
+      _isLoading = false;
+    });
+  }
+
+  /// Recenters the drawing on [node] and, when it has no link in the current
+  /// view, loads its neighborhood.
+  void _revealNode(GraphNode node) {
+    _anchorId = node.id;
+    _anchorQuery = node.name;
+    _searchController.text = node.name;
+    final linked = _edges.any(
+      (edge) => edge.source == node.id || edge.target == node.id,
+    );
+    if (!linked) {
+      setState(() => _selectedNode = node);
+      _expandSelectedNode();
+      return;
+    }
+    setState(() {
+      _selectedNode = node;
+      _computeRadialLayout();
+    });
+  }
+
+  GraphNode? _matchAnchor(List<GraphNode> nodes) {
+    if (nodes.isEmpty) return null;
+    final id = _anchorId ?? '';
+    if (id.isNotEmpty) {
+      for (final node in nodes) {
+        if (node.id == id) return node;
+      }
+    }
+    final query = (_anchorQuery ?? '').toLowerCase();
+    if (query.isNotEmpty) {
+      for (final node in nodes) {
+        if (node.name.toLowerCase() == query) return node;
+      }
+      for (final node in nodes) {
+        if (node.name.toLowerCase().contains(query)) return node;
+      }
+    }
+    return nodes.first;
+  }
+
+  List<_GraphLink> _linksFor(GraphNode node) {
+    final byId = {for (final item in _nodes) item.id: item};
+    final links = <_GraphLink>[];
+    final seen = <String>{};
+    for (final edge in _edges) {
+      final otherId = edge.source == node.id
+          ? edge.target
+          : edge.target == node.id
+          ? edge.source
+          : null;
+      if (otherId == null) continue;
+      final other = byId[otherId];
+      if (other == null) continue;
+      if (!seen.add('${other.id}|${edge.label}')) continue;
+      links.add(_GraphLink(other, edge.label));
+    }
+    return links;
   }
 
   Future<void> _expandSelectedNode() async {
@@ -146,7 +268,7 @@ class _GraphScreenState extends State<GraphScreen> {
     if (reset) {
       _nodes = List<GraphNode>.from(incomingNodes);
       _edges = List<GraphEdge>.from(incomingEdges);
-      _selectedNode = _nodes.isNotEmpty ? _nodes.first : null;
+      _selectedNode = _matchAnchor(_nodes);
       _resetCamera();
     } else {
       final existingNodeIds = _nodes.map((n) => n.id).toSet();
@@ -722,6 +844,63 @@ class _GraphScreenState extends State<GraphScreen> {
                           ),
                         ),
                       ),
+                    ..._linksFor(_selectedNode!).isEmpty
+                        ? const <Widget>[]
+                        : [
+                            const Text(
+                              'Connexions',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: AppTheme.inkSecondary,
+                                letterSpacing: 0.3,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            ..._linksFor(_selectedNode!).map((link) {
+                              return InkWell(
+                                onTap: () => _revealNode(link.other),
+                                borderRadius: BorderRadius.circular(6),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 5,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          link.other.name,
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppTheme.inkPrimary,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Flexible(
+                                        child: Text(
+                                          PublicLabels.relation(link.relation),
+                                          textAlign: TextAlign.right,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 10,
+                                            color: AppTheme.crimsonAccent,
+                                          ),
+                                        ),
+                                      ),
+                                      const Icon(
+                                        Icons.chevron_right,
+                                        size: 16,
+                                        color: AppTheme.crimsonAccent,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            }),
+                            const SizedBox(height: 8),
+                          ],
                     ..._selectedDetails(_selectedNode!).map(
                       (e) => Padding(
                         padding: const EdgeInsets.only(bottom: 3),
@@ -818,6 +997,13 @@ class _GraphScreenState extends State<GraphScreen> {
       ),
     );
   }
+}
+
+class _GraphLink {
+  final GraphNode other;
+  final String relation;
+
+  const _GraphLink(this.other, this.relation);
 }
 
 enum _NodeCategory { person, vessel, voyage, source, resistance, place }
