@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#141E30"/>
+      <stop offset="55%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#1E1B2E"/>
+    </linearGradient>
+    <radialGradient id="glowGrad" cx="50%" cy="46%" r="52%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.18"/>
+      <stop offset="55%" stop-color="#D97706" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#0F172A" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDE68A"/>
+      <stop offset="50%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#B45309"/>
+    </linearGradient>
+    <linearGradient id="crimsonGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#EF4444"/>
+      <stop offset="50%" stop-color="#B91C1C"/>
+      <stop offset="100%" stop-color="#7F1D1D"/>
+    </linearGradient>
+    <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+    <filter id="nodeGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#000000" flood-opacity="0.4"/>
+    </filter>
+  </defs>
+
+  <!-- macOS squircle background -->
+  <rect x="48" y="48" width="928" height="928" rx="210" ry="210" fill="url(#bgGrad)"/>
+  <rect x="48" y="48" width="928" height="928" rx="210" ry="210" fill="url(#glowGrad)"/>
+  <rect x="60" y="60" width="904" height="904" rx="198" ry="198" fill="none" stroke="#F8FAFC" stroke-opacity="0.12" stroke-width="4"/>
+
+  <!-- Subtle maritime astrolabe / latitude rings -->
+  <circle cx="512" cy="512" r="356" fill="none" stroke="url(#goldGrad)" stroke-opacity="0.28" stroke-width="3" stroke-dasharray="10 14"/>
+  <circle cx="512" cy="512" r="264" fill="none" stroke="#94A3B8" stroke-opacity="0.18" stroke-width="2.5"/>
+
+  <!-- Cardinal compass ticks -->
+  <g stroke="url(#goldGrad)" stroke-opacity="0.6" stroke-width="5" stroke-linecap="round">
+    <line x1="512" y1="126" x2="512" y2="168"/>
+    <line x1="512" y1="856" x2="512" y2="898"/>
+    <line x1="126" y1="512" x2="168" y2="512"/>
+    <line x1="856" y1="512" x2="898" y2="512"/>
+  </g>
+
+  <!-- Knowledge graph edges -->
+  <g stroke-linecap="round">
+    <line x1="274" y1="316" x2="512" y2="512" stroke="#E2E8F0" stroke-opacity="0.72" stroke-width="14"/>
+    <line x1="744" y1="286" x2="512" y2="512" stroke="#F59E0B" stroke-opacity="0.88" stroke-width="14"/>
+    <line x1="264" y1="696" x2="512" y2="512" stroke="#38BDF8" stroke-opacity="0.78" stroke-width="14"/>
+    <line x1="756" y1="696" x2="512" y2="512" stroke="#E2E8F0" stroke-opacity="0.72" stroke-width="14"/>
+    <line x1="274" y1="316" x2="744" y2="286" stroke="#94A3B8" stroke-opacity="0.38" stroke-width="7"/>
+    <line x1="264" y1="696" x2="756" y2="696" stroke="#94A3B8" stroke-opacity="0.38" stroke-width="7"/>
+    <line x1="744" y1="286" x2="756" y2="696" stroke="#94A3B8" stroke-opacity="0.34" stroke-width="7"/>
+    <line x1="274" y1="316" x2="264" y2="696" stroke="#94A3B8" stroke-opacity="0.34" stroke-width="7"/>
+  </g>
+
+  <!-- Satellite graph nodes -->
+  <g filter="url(#nodeGlow)">
+    <!-- Top-left: Vessel / Amber -->
+    <circle cx="274" cy="316" r="56" fill="#0F172A" stroke="#F8FAFC" stroke-width="12"/>
+    <circle cx="274" cy="316" r="30" fill="#F59E0B"/>
+
+    <!-- Top-right: Port / Sky Blue -->
+    <circle cx="744" cy="286" r="62" fill="#0F172A" stroke="#F8FAFC" stroke-width="12"/>
+    <circle cx="744" cy="286" r="34" fill="#38BDF8"/>
+
+    <!-- Bottom-left: Person / Violet-Slate -->
+    <circle cx="264" cy="696" r="54" fill="#0F172A" stroke="#F8FAFC" stroke-width="12"/>
+    <circle cx="264" cy="696" r="28" fill="#A78BFA"/>
+
+    <!-- Bottom-right: Archive Source / Emerald -->
+    <circle cx="756" cy="696" r="58" fill="#0F172A" stroke="#F8FAFC" stroke-width="12"/>
+    <circle cx="756" cy="696" r="31" fill="#34D399"/>
+  </g>
+
+  <!-- Central Verification Seal -->
+  <g filter="url(#softShadow)">
+    <circle cx="512" cy="512" r="158" fill="#F8FAFC"/>
+    <circle cx="512" cy="512" r="138" fill="url(#crimsonGrad)"/>
+    <circle cx="512" cy="512" r="122" fill="none" stroke="#FDE68A" stroke-opacity="0.45" stroke-width="4"/>
+    <!-- Crisp Verification Checkmark -->
+    <path d="M 442 518 L 492 568 L 590 458" fill="none" stroke="#FFFFFF" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

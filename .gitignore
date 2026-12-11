@@ -33,3 +33,6 @@ data/AfricanNamesDatabase.csv
 
 # Explicitly commit the persistent Relate (.rl) store (27.03 MB < 100 MB Devpost requirement)
 !data/slavery_archives.rl
+
+# Oversized source archive (>100 MB GitHub limit)
+data/source_archive/slavevoyages/structured/relationships.jsonl

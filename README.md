@@ -11,10 +11,6 @@
 > Built for the **[Relate by Neo4j Hackathon (`relate.devpost.com`)](https://relate.devpost.com/)** — *"Context, connected"*.
 > GitHub topics: `relate`, `relate-neo4j-hackathon`.
 
-| Transatlantic Timelapse (1514–1866) | Ship Inspector at Sea | Voyages Explorer | On-Device Agent & Audit |
-| :---: | :---: | :---: | :---: |
-| ![Timelapse](assets/android_slavevoyages_timelapse.png) | ![Ship](assets/android_ship_inspected.png) | ![Voyages](assets/android_voyages_screenshot.png) | ![GraphRAG](assets/android_graphrag_screenshot.png) |
-
 ---
 
 ## Use case
