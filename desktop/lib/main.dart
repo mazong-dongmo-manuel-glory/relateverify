@@ -12,16 +12,16 @@ import 'ui/theme/app_theme.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // 1. Initialisation du runtime Google LiteRT-LM via flutter_edge_ai (macOS, Windows, Linux).
-  // Les archives restent consultables sans lui : l’assistant bascule alors sur
-  // ses synthèses factuelles.
+  // 1. Initialize Google LiteRT-LM runtime via flutter_edge_ai (macOS, Windows, Linux).
+  // Archives remain browsable without it: the assistant falls back to
+  // its factual summaries.
   try {
     await FlutterEdgeAi.initialize(inferenceEngines: [LiteRtLmEngine()]);
   } catch (error) {
     debugPrint('LiteRT-LM runtime unavailable: $error');
   }
 
-  // 2. Initialisation du moteur Go + RelateDB (.rl) en mémoire via dart:ffi (zéro serveur HTTP)
+  // 2. Initialize the in-process Go + RelateDB (.rl) engine via dart:ffi (zero HTTP server).
   try {
     await GoEmbeddedEngine.instance.initialize();
   } catch (error) {
@@ -31,8 +31,8 @@ void main() async {
 
   runApp(const RelateVerifyApp());
 
-  // 3. Préchargement en arrière-plan de Gemma 4 E2B (.litertlm). Un échec est
-  // conservé par le service et affiché dans l’assistant.
+  // 3. Preload Gemma 4 E2B (.litertlm) in the background. Any failure is
+  // retained by the service and displayed in the assistant.
   unawaited(RelateAgentService.instance.ensureInitialized());
 }
 
@@ -75,7 +75,7 @@ class StartupErrorApp extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Les archives n’ont pas pu être ouvertes',
+                    'Could not open the archives',
                     style: TextStyle(
                       fontFamily: 'serif',
                       fontSize: 20,
@@ -85,10 +85,10 @@ class StartupErrorApp extends StatelessWidget {
                   ),
                   const SizedBox(height: 10),
                   const Text(
-                    'Le moteur d’archives intégré n’a pas démarré. '
-                    'Réinstallez l’application ou, depuis les sources, '
-                    'reconstruisez la bibliothèque native (make build-macos, '
-                    'make build-linux ou make build-windows).',
+                    'The embedded archive engine failed to start. '
+                    'Reinstall the application or, from source, '
+                    'rebuild the native library (make build-macos, '
+                    'make build-linux, or make build-windows).',
                     style: TextStyle(
                       fontSize: 13,
                       height: 1.45,

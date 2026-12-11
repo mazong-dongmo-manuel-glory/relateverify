@@ -28,7 +28,7 @@ class _RoutesScreenState extends State<RoutesScreen>
   ArchiveMapPlace? _selectedPlace;
   bool _loading = true;
   String? _notice;
-  String _scope = 'Tous les parcours';
+  String _scope = 'All routes';
   double _year = 1784;
   double _zoom = 2.6;
   String _search = '';
@@ -94,9 +94,9 @@ class _RoutesScreenState extends State<RoutesScreen>
     final filtered = routes.where((route) {
       final withinPeriod = (route.year - _year).abs() <= 18;
       final inScope =
-          _scope == 'Tous les parcours' ||
-          (_scope == 'Transatlantiques' && route.dataset == 'trans-atlantic') ||
-          (_scope == 'Intra-américains' && route.dataset == 'intra-american');
+          _scope == 'All routes' ||
+          (_scope == 'Transatlantic' && route.dataset == 'trans-atlantic') ||
+          (_scope == 'Intra-American' && route.dataset == 'intra-american');
       return withinPeriod && inScope;
     }).toList()..sort((a, b) => b.voyageCount.compareTo(a.voyageCount));
     return filtered.take(260).toList();
@@ -246,31 +246,31 @@ class _RoutesScreenState extends State<RoutesScreen>
   String _datasetLabel(String value) {
     switch (value) {
       case 'trans-atlantic':
-        return 'Transatlantique';
+        return 'Transatlantic';
       case 'intra-american':
-        return 'Intra-américain';
+        return 'Intra-American';
       case 'african-origins-legacy':
         return 'African Origins';
       default:
-        return 'Archive historique';
+        return 'Historical archive';
     }
   }
 
   String _sourceFieldLabel(String value) {
     switch (value) {
       case "Imputed principal place of captive purchase":
-        return 'Lieu d’achat principal indiqué';
+        return 'Principal place of captive purchase';
       case 'Imputed principal port of captive disembarkation':
-        return 'Port principal de débarquement indiqué';
+        return 'Principal port of disembarkation';
       case "Imputed Place where vessel's voyage began":
-        return 'Lieu de départ du navire indiqué';
+        return 'Place where voyage began';
       case 'Place where vessel’s voyage ended':
       case "Place where vessel's voyage ended":
-        return 'Lieu d’arrivée du navire indiqué';
+        return 'Place where voyage ended';
       case 'majbuypt':
-        return 'Lieu de capture transcrit dans le registre';
+        return 'Recorded place of embarkation';
       case 'majselpt':
-        return 'Lieu de débarquement transcrit dans le registre';
+        return 'Recorded place of disembarkation';
       default:
         return value.replaceAll('_', ' ');
     }
@@ -293,7 +293,7 @@ class _RoutesScreenState extends State<RoutesScreen>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Lieux et parcours historiques',
+              'Historical Places and Routes',
               style: TextStyle(
                 fontFamily: 'serif',
                 fontSize: 21,
@@ -303,7 +303,7 @@ class _RoutesScreenState extends State<RoutesScreen>
             ),
             const SizedBox(height: 4),
             Text(
-              'Ports, personnes et navires selon les registres conservés · 1514–1887',
+              'Ports, people, and vessels across preserved registers · 1514–1887',
               style: const TextStyle(
                 fontSize: 11,
                 color: AppTheme.inkSecondary,
@@ -330,18 +330,18 @@ class _RoutesScreenState extends State<RoutesScreen>
             Row(
               children: [
                 _metric(
-                  'Lieux cités',
+                  'Recorded places',
                   '${mapPlaces.length}',
                   Icons.place_outlined,
                 ),
                 const SizedBox(width: 8),
                 _metric(
-                  'Positions localisées',
+                  'Geocoded locations',
                   '$locatedCount',
                   Icons.my_location,
                 ),
                 const SizedBox(width: 8),
-                _metric('Parcours visibles', '${routes.length}', Icons.route),
+                _metric('Visible routes', '${routes.length}', Icons.route),
               ],
             ),
             const SizedBox(height: 10),
@@ -351,9 +351,9 @@ class _RoutesScreenState extends State<RoutesScreen>
                 scrollDirection: Axis.horizontal,
                 children:
                     [
-                      'Tous les parcours',
-                      'Transatlantiques',
-                      'Intra-américains',
+                      'All routes',
+                      'Transatlantic',
+                      'Intra-American',
                     ].map((label) {
                       final selected = _scope == label;
                       return Padding(
@@ -498,7 +498,7 @@ class _RoutesScreenState extends State<RoutesScreen>
                                   color: Color(0xFFE0B97C),
                                   size: 17,
                                 ),
-                                hintText: 'Rechercher un port ou un lieu cité…',
+                                hintText: 'Search a port or recorded place…',
                                 hintStyle: const TextStyle(
                                   fontSize: 11,
                                   color: Color(0xFFADB9C6),
@@ -577,7 +577,7 @@ class _RoutesScreenState extends State<RoutesScreen>
                         const SizedBox(height: 5),
                         _mapButton(
                           Icons.remove,
-                          'Réduire',
+                          'Collapse',
                           () => _mapController.move(
                             _mapController.camera.center,
                             (_zoom - 1).clamp(1, 12).toDouble(),
@@ -606,7 +606,7 @@ class _RoutesScreenState extends State<RoutesScreen>
                         border: Border.all(color: const Color(0xFF405267)),
                       ),
                       child: Text(
-                        '${_year.round()} · ${routes.length} parcours · ${_formatNumber(locatedCount)} lieux localisés',
+                        '${_year.round()} · ${routes.length} routes · ${_formatNumber(locatedCount)} geocoded places',
                         style: const TextStyle(
                           fontSize: 10,
                           color: Color(0xFFE7EDF4),
@@ -653,7 +653,7 @@ class _RoutesScreenState extends State<RoutesScreen>
               ],
             ),
             Text(
-              'Parcours affichés dans une fenêtre de 36 ans autour de ${_year.round()}. Les courbes signalent les routes documentées; leur relief visuel ne mesure ni distance exacte ni durée.',
+              'Routes shown within a 36-year window around ${_year.round()}. Curves indicate documented routes; visual arc height does not measure exact distance or duration.',
               style: const TextStyle(
                 fontSize: 10,
                 color: AppTheme.inkSecondary,
@@ -674,10 +674,10 @@ class _RoutesScreenState extends State<RoutesScreen>
   Widget _placeDetails(ArchiveMapPlace place) {
     final position = place.hasCoordinates
         ? '${place.latitude!.toStringAsFixed(4)}, ${place.longitude!.toStringAsFixed(4)}'
-        : 'Position non localisée dans le répertoire de ports';
+        : 'Coordinates not found in port gazetteer';
     final range = place.yearMin > 0
         ? '${place.yearMin}–${place.yearMax}'
-        : 'Dates non précisées';
+        : 'Dates not specified';
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(15),
@@ -708,7 +708,7 @@ class _RoutesScreenState extends State<RoutesScreen>
               IconButton(
                 onPressed: () => setState(() => _selectedPlace = null),
                 icon: const Icon(Icons.close, size: 18),
-                tooltip: 'Fermer',
+                tooltip: 'Close',
               ),
             ],
           ),
@@ -722,23 +722,23 @@ class _RoutesScreenState extends State<RoutesScreen>
             runSpacing: 8,
             children: [
               _detailMetric('Position', position),
-              _detailMetric('Voyages liés', '${place.voyageCount}'),
-              _detailMetric('Personnes reliées', '${place.personCount}'),
-              _detailMetric('Mentions de navires', '${place.vesselMentions}'),
-              _detailMetric('Période observée', range),
+              _detailMetric('Linked voyages', '${place.voyageCount}'),
+              _detailMetric('Linked people', '${place.personCount}'),
+              _detailMetric('Vessel mentions', '${place.vesselMentions}'),
+              _detailMetric('Observed period', range),
             ],
           ),
           if (place.coordinateBasis.isNotEmpty) ...[
             const SizedBox(height: 6),
             Text(
-              'Coordonnées rapprochées du répertoire SlaveVoyages : ${place.coordinateBasis}.',
+              'Coordinates matched from SlaveVoyages gazetteer: ${place.coordinateBasis}.',
               style: const TextStyle(fontSize: 9.5, color: AppTheme.inkMuted),
             ),
           ],
           if (place.personExamples.isNotEmpty)
-            _exampleRow('Personnes', place.personExamples),
+            _exampleRow('People', place.personExamples),
           if (place.vesselExamples.isNotEmpty)
-            _exampleRow('Navires cités', place.vesselExamples),
+            _exampleRow('Recorded vessels', place.vesselExamples),
           if (place.voyageExamples.isNotEmpty)
             _exampleRow('Voyages', place.voyageExamples),
           const SizedBox(height: 8),
@@ -749,7 +749,7 @@ class _RoutesScreenState extends State<RoutesScreen>
                   ? null
                   : () => widget.onExplorePlaceLinks!(place.name),
               icon: const Icon(Icons.hub_outlined, size: 16),
-              label: const Text('Explorer les liens autour de ce lieu'),
+              label: const Text('Explore connections around this place'),
               style: OutlinedButton.styleFrom(
                 foregroundColor: _crimson,
                 visualDensity: VisualDensity.compact,
@@ -796,7 +796,7 @@ class _RoutesScreenState extends State<RoutesScreen>
                 ),
                 const SizedBox(width: 7),
                 Text(
-                  'Lieux cités dans les archives · ${filtered.length}',
+                  'Recorded places in the archives · ${filtered.length}',
                   style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
@@ -820,7 +820,7 @@ class _RoutesScreenState extends State<RoutesScreen>
                 ),
                 title: Text(place.name, style: const TextStyle(fontSize: 11)),
                 subtitle: Text(
-                  '${_datasetLabel(place.dataset)} · ${place.voyageCount} voyages · ${place.personCount} personnes · ${place.hasCoordinates ? 'position connue' : 'position non localisée'}',
+                  '${_datasetLabel(place.dataset)} · ${place.voyageCount} voyages · ${place.personCount} people · ${place.hasCoordinates ? 'geocoded' : 'not geocoded'}',
                   style: const TextStyle(fontSize: 9),
                 ),
                 trailing: const Icon(Icons.chevron_right, size: 17),

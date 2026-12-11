@@ -35,7 +35,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
   int _requestSeq = 0;
 
   final List<String> _flags = [
-    'Tous',
+    'All',
     'France',
     'Great Britain',
     'Portugal',
@@ -45,11 +45,11 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
   ];
 
   String _countOrMissing(int value) =>
-      value > 0 ? value.toString() : 'Non renseigné';
+      value > 0 ? value.toString() : 'Not recorded';
 
   String _disembarkedLabel(int value) => value > 0
-      ? '$value personnes débarquées'
-      : 'Nombre de personnes débarquées non renseigné';
+      ? '$value disembarked'
+      : 'Disembarked count not recorded';
 
   @override
   void initState() {
@@ -99,7 +99,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
       setState(() {
         _voyages = [];
         _isLoading = false;
-        _notice = 'Les voyages ne sont pas disponibles pour le moment.';
+        _notice = 'Voyages are currently unavailable.';
       });
     }
   }
@@ -163,7 +163,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
               ),
               const SizedBox(height: 4),
               Text(
-                'Capitaine : ${v.captainName.isNotEmpty ? v.captainName : "Non renseigné"} • Pavillon : ${PublicLabels.flag(v.nationalCarrier)}',
+                'Captain: ${v.captainName.isNotEmpty ? v.captainName : "Not recorded"} • Flag: ${PublicLabels.flag(v.nationalCarrier)}',
                 style: const TextStyle(
                   color: AppTheme.inkSecondary,
                   fontSize: 12,
@@ -171,33 +171,33 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
               ),
               const Divider(color: AppTheme.borderCol, height: 24),
               _buildDetailRow(
-                'Port de départ',
+                'Embarkation port',
                 PublicLabels.place(v.embarkationPort),
               ),
               _buildDetailRow(
-                'Port d’arrivée',
+                'Disembarkation port',
                 PublicLabels.place(v.disembarkationPort),
               ),
               _buildDetailRow(
-                'Personnes embarquées',
+                'People embarked',
                 _countOrMissing(v.embarkedCount),
               ),
               _buildDetailRow(
-                'Personnes débarquées',
+                'People disembarked',
                 _countOrMissing(v.disembarkedCount),
               ),
               _buildDetailRow(
-                'Taux de mortalité documenté',
-                v.mortalityRate > 0 ? '$mortPct%' : 'Non renseigné',
+                'Documented mortality rate',
+                v.mortalityRate > 0 ? '$mortPct%' : 'Not recorded',
               ),
               _buildDetailRow(
-                'Durée de traversée',
+                'Voyage duration',
                 v.durationDays > 0
-                    ? '${v.durationDays} jours'
-                    : 'Non renseignée',
+                    ? '${v.durationDays} days'
+                    : 'Not recorded',
               ),
               if (v.outcome.isNotEmpty)
-                _buildDetailRow('Issue documentée', v.outcome),
+                _buildDetailRow('Documented outcome', v.outcome),
               const SizedBox(height: 20),
               if (widget.onOpenGraph != null)
                 SizedBox(
@@ -214,7 +214,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                       color: AppTheme.crimsonAccent,
                     ),
                     label: const Text(
-                      'Voir le graphe et les connexions',
+                      'View graph and connections',
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 12,
@@ -238,10 +238,10 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                     Navigator.pop(ctx);
                     if (widget.onVerifyClaim != null) {
                       final quantity = v.disembarkedCount > 0
-                          ? '${v.disembarkedCount} personnes recensées'
-                          : 'des personnes';
+                          ? '${v.disembarkedCount} recorded people'
+                          : 'people';
                       widget.onVerifyClaim!(
-                        'En ${v.yearStart}, le navire ${PublicLabels.vessel(v.vesselName)} a débarqué $quantity à ${PublicLabels.place(v.disembarkationPort)} après être parti de ${PublicLabels.place(v.embarkationPort)}.',
+                        'In ${v.yearStart}, the vessel ${PublicLabels.vessel(v.vesselName)} disembarked $quantity at ${PublicLabels.place(v.disembarkationPort)} after departing from ${PublicLabels.place(v.embarkationPort)}.',
                       );
                     }
                   },
@@ -251,7 +251,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                     color: Colors.white,
                   ),
                   label: const Text(
-                    'Vérifier cette information dans les archives',
+                    'Verify this claim in the archives',
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 12,
@@ -323,7 +323,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'Traversées de l’Atlantique',
+                      'Transatlantic Voyages',
                       style: TextStyle(
                         fontFamily: 'serif',
                         fontSize: 20,
@@ -335,8 +335,8 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                     const SizedBox(height: 3),
                     Text(
                       _selectedFlag.isEmpty && _appliedSearch.isEmpty
-                          ? '$_totalCount voyages documentés dans SlaveVoyages'
-                          : '$_totalCount voyages correspondent à cette sélection',
+                          ? '$_totalCount documented voyages in SlaveVoyages'
+                          : '$_totalCount voyages match this selection',
                       style: const TextStyle(
                         fontSize: 11,
                         color: AppTheme.inkSecondary,
@@ -389,7 +389,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                         focusedBorder: InputBorder.none,
                         fillColor: Colors.transparent,
                         hintText:
-                            'Rechercher un navire, un port ou un capitaine…',
+                            'Search a vessel, port, or captain…',
                         hintStyle: TextStyle(
                           color: AppTheme.inkSecondary,
                           fontSize: 12,
@@ -424,13 +424,13 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                 itemBuilder: (ctx, idx) {
                   final flag = _flags[idx];
                   final isSelected =
-                      (_selectedFlag.isEmpty && flag == 'Tous') ||
+                      (_selectedFlag.isEmpty && flag == 'All') ||
                       _selectedFlag == flag;
 
                   return InkWell(
                     onTap: () {
                       setState(
-                        () => _selectedFlag = (flag == 'Tous' ? '' : flag),
+                        () => _selectedFlag = (flag == 'All' ? '' : flag),
                       );
                       _loadVoyages(reset: true);
                     },
@@ -452,7 +452,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                       ),
                       alignment: Alignment.center,
                       child: Text(
-                        flag == 'Tous' ? 'Tous' : PublicLabels.flag(flag),
+                        flag == 'All' ? 'All' : PublicLabels.flag(flag),
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w600,
@@ -468,7 +468,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
             ),
             const SizedBox(height: 12),
 
-            // Liste des expéditions
+            // Voyage list
             if (_isLoading)
               const Center(
                 child: Padding(
@@ -483,7 +483,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                 child: Padding(
                   padding: const EdgeInsets.all(40),
                   child: Text(
-                    _notice ?? 'Aucun voyage ne correspond à cette recherche.',
+                    _notice ?? 'No voyages match this search.',
                     style: const TextStyle(color: AppTheme.inkMuted),
                   ),
                 ),
@@ -497,7 +497,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                   final v = _voyages[idx];
                   final mort = v.mortalityRate > 0
                       ? '${(v.mortalityRate * 100).toStringAsFixed(1)}%'
-                      : 'Non renseigné';
+                      : 'Not recorded';
 
                   return Container(
                     margin: const EdgeInsets.only(bottom: 10),
@@ -576,7 +576,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(
-                                  'Pavillon : ${PublicLabels.flag(v.nationalCarrier)}',
+                                  'Flag: ${PublicLabels.flag(v.nationalCarrier)}',
                                   style: const TextStyle(
                                     fontSize: 10,
                                     color: AppTheme.inkMuted,
@@ -594,7 +594,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                                     ),
                                     const SizedBox(width: 6),
                                     Text(
-                                      'Décès recensés : $mort',
+                                      'Recorded mortality: $mort',
                                       style: TextStyle(
                                         fontFamily: 'monospace',
                                         fontSize: 10,
@@ -612,7 +612,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                               InkWell(
                                 onTap: () => _openVoyageGraph(v),
                                 child: const Text(
-                                  'Voir le graphe et les connexions  →',
+                                  'View graph and connections  →',
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,

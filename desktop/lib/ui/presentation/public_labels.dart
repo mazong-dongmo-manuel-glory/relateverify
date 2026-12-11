@@ -1,33 +1,33 @@
-/// Public facing names for historical values stored in English or as codes.
+/// Public-facing names for historical values stored as codes or raw register strings.
 class PublicLabels {
   static String vessel(String value) {
     final text = value.trim();
     if (text.isEmpty || text.toLowerCase() == 'unnamed vessel') {
-      return 'Navire sans nom consigné';
+      return 'Unnamed vessel';
     }
-    if (text == '?') return 'Nom non renseigné';
+    if (text == '?') return 'Name not recorded';
     return text;
   }
 
   static String flag(String value) {
     final text = value.trim();
-    if (text.isEmpty || text == '?') return 'Non renseigné';
+    if (text.isEmpty || text == '?') return 'Not recorded';
     const labels = {
       'portugal': 'Portugal',
-      'brazil': 'Brésil',
+      'brazil': 'Brazil',
       'france': 'France',
-      'great britain': 'Grande-Bretagne',
-      'britain': 'Grande-Bretagne',
-      'england': 'Angleterre',
-      'spain': 'Espagne',
+      'great britain': 'Great Britain',
+      'britain': 'Great Britain',
+      'england': 'England',
+      'spain': 'Spain',
       'uruguay': 'Uruguay',
-      'netherlands': 'Pays-Bas',
-      'dutch': 'Pays-Bas',
-      'u.s.a.': 'États-Unis',
-      'usa': 'États-Unis',
-      'united states': 'États-Unis',
-      'denmark': 'Danemark',
-      'danish': 'Danemark',
+      'netherlands': 'Netherlands',
+      'dutch': 'Netherlands',
+      'u.s.a.': 'United States',
+      'usa': 'United States',
+      'united states': 'United States',
+      'denmark': 'Denmark',
+      'danish': 'Denmark',
     };
     return text
         .split('/')
@@ -37,52 +37,34 @@ class PublicLabels {
 
   static String place(String value) {
     var text = value.trim();
-    if (text.isEmpty || text == '?') return 'Lieu non précisé';
+    if (text.isEmpty || text == '?') return 'Unspecified location';
     final lower = text.toLowerCase();
     if (lower == 'africa., port unspecified') {
-      return 'Afrique, port non précisé';
+      return 'Africa, port unspecified';
     }
     if (lower == 'west central africa and st. helena, port unspecified') {
-      return 'Afrique centrale occidentale et Sainte-Hélène, port non précisé';
-    }
-    const replacements = {
-      'Congo River': 'Fleuve Congo',
-      'Portuguese Guinea': 'Guinée portugaise',
-      'Spanish Circum-Caribbean': 'Caraïbes hispaniques',
-      'Isla de Pinas': 'Île de Pinos',
-      'St. Helena': 'Sainte-Hélène',
-      'Africa.': 'Afrique',
-      'Africa': 'Afrique',
-      'Americas': 'Amériques',
-      'port unspecified': 'port non précisé',
-      'unspecified': 'non précisé',
-    };
-    for (final entry in replacements.entries) {
-      text = text.replaceAll(
-        RegExp(RegExp.escape(entry.key), caseSensitive: false),
-        entry.value,
-      );
+      return 'West Central Africa and St. Helena, port unspecified';
     }
     return text;
   }
 
-  /// Role recorded for a person, captain or vessel owner.
+  /// Role recorded for a person, captain, or vessel owner.
   static String role(String value) {
     switch (value.toLowerCase()) {
       case 'captain':
-        return 'Capitaine';
+        return 'Captain';
       case 'owner':
-        return 'Armateur';
+        return 'Vessel owner';
       case 'liberated_african':
-        return 'Personne libérée inscrite dans un registre';
+        return 'Liberated African (register record)';
       case 'abolitionist_author':
-        return 'Abolitionniste · récit publié';
+        return 'Abolitionist · published narrative';
       case 'survivor_narrator':
-        return 'Récit de survivant';
+        return 'Survivor narrative';
       case 'rebel_leader':
-        return 'Leader de Résistance';
+        return 'Resistance leader';
       case '':
-        return 'Individu documenté';
+        return 'Documented individual';
       default:
         return value.replaceAll('_', ' ');
     }
@@ -92,13 +74,13 @@ class PublicLabels {
   static String gender(String value) {
     switch (value.trim().toLowerCase()) {
       case 'male':
-        return 'homme';
+        return 'man';
       case 'female':
-        return 'femme';
+        return 'woman';
       case 'boy':
-        return 'garçon';
+        return 'boy';
       case 'girl':
-        return 'fille';
+        return 'girl';
       default:
         return value.trim();
     }
@@ -108,9 +90,9 @@ class PublicLabels {
   /// often give none; the database then carries the register's name instead.
   static String origin(String value) {
     final text = value.trim();
-    if (text.isEmpty) return 'Non précisée';
+    if (text.isEmpty) return 'Not specified';
     if (text.toLowerCase() == 'liberated african register') {
-      return 'Non précisée dans le registre';
+      return 'Not specified in register';
     }
     return text;
   }
@@ -120,30 +102,30 @@ class PublicLabels {
       case 'person':
       case 'captain':
       case 'owner':
-        return 'Personne';
+        return 'Person';
       case 'vessel':
-        return 'Navire';
+        return 'Vessel';
       case 'voyage':
         return 'Voyage';
       case 'place':
-        return 'Lieu';
+        return 'Place';
       case 'archivesource':
-        return 'Source d’archive';
+        return 'Archive source';
       case 'archive':
         return 'Archive';
       case 'documented_person':
-        return 'Personne consignée';
+        return 'Documented person';
       case 'vessel_name':
-        return 'Nom de navire consigné';
+        return 'Recorded vessel name';
       case 'place_mention':
       case 'region_mention':
-        return 'Lieu consigné';
+        return 'Recorded place';
       case 'source_citation':
-        return 'Référence d’archive';
+        return 'Archive citation';
       case 'enslaver_attribution':
-        return 'Attribution historique';
+        return 'Historical attribution';
       case 'unresolved_voyage_reference':
-        return 'Référence de voyage à vérifier';
+        return 'Unresolved voyage reference';
       default:
         return value;
     }
@@ -152,36 +134,36 @@ class PublicLabels {
   static String relation(String value) {
     switch (value.toUpperCase()) {
       case 'TRAVELED_ON':
-        return 'a voyagé à bord de';
+        return 'traveled aboard';
       case 'OPERATED_VOYAGE':
-        return 'a assuré le voyage';
+        return 'operated voyage';
       case 'COMMANDED':
-        return 'commandait';
+        return 'commanded';
       case 'OWNED_VOYAGE':
-        return 'était propriétaire du voyage';
+        return 'owned voyage';
       case 'EMBARKED_AT':
-        return 'a quitté';
+        return 'embarked at';
       case 'DISEMBARKED_AT':
-        return 'est arrivé à';
+        return 'disembarked at';
       case 'DOCUMENTED_IN':
       case 'PERSON_DOCUMENTED_IN':
-        return 'est mentionné dans';
+        return 'documented in';
       case 'RECORDED_IN_VOYAGE':
-        return 'est explicitement associé à ce voyage';
+        return 'explicitly linked to voyage';
       case 'RECORDED_ON_NAMED_VESSEL':
-        return 'est associé à ce nom de navire dans la source';
+        return 'recorded on vessel';
       case 'RECORDED_AT_PLACE':
-        return 'est associé à ce lieu dans la source';
+        return 'recorded at place';
       case 'HAS_RECORDED_LABEL':
-        return 'porte ce libellé dans la source';
+        return 'carries source label';
       case 'ATTRIBUTED_TO':
-        return 'est attribué dans la source à';
+        return 'attributed in source to';
       case 'CITES':
-        return 'cite cette référence';
+        return 'cites reference';
       case 'ARCHIVE_LINK':
-        return 'lien consigné';
+        return 'documented link';
       case 'SAME_ARCHIVAL_RECORD':
-        return 'renvoie au même identifiant documentaire';
+        return 'same archival record';
       default:
         return value.replaceAll('_', ' ').toLowerCase();
     }

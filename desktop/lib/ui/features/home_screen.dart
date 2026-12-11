@@ -27,31 +27,31 @@ class _HomeScreenState extends State<HomeScreen> {
   final List<_DestinationItem> _destinations = const [
     _DestinationItem(
       label: 'Voyages',
-      subtitle: 'Traversées documentées, 1514–1866',
+      subtitle: 'Documented crossings, 1514–1866',
       icon: Icons.explore_outlined,
       activeIcon: Icons.explore,
     ),
     _DestinationItem(
-      label: 'Routes maritimes',
-      subtitle: 'Ports d’Afrique, des Amériques et d’Europe',
+      label: 'Maritime Routes',
+      subtitle: 'Ports across Africa, the Americas & Europe',
       icon: Icons.route_outlined,
       activeIcon: Icons.route,
     ),
     _DestinationItem(
-      label: 'Personnes',
-      subtitle: 'Noms et parcours documentés',
+      label: 'People',
+      subtitle: 'Documented names and biographies',
       icon: Icons.people_outline,
       activeIcon: Icons.people,
     ),
     _DestinationItem(
-      label: 'Assistant historique',
-      subtitle: 'Questions et vérification des sources',
+      label: 'Archive Assistant',
+      subtitle: 'Questions & source verification',
       icon: Icons.menu_book_outlined,
       activeIcon: Icons.menu_book,
     ),
     _DestinationItem(
-      label: 'Liens historiques',
-      subtitle: 'Personnes, navires, voyages et lieux',
+      label: 'Knowledge Graph',
+      subtitle: 'People, vessels, voyages & places',
       icon: Icons.account_tree_outlined,
       activeIcon: Icons.account_tree,
     ),
@@ -180,7 +180,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  'Voyages, personnes et archives',
+                  'Voyages, people & archives',
                   style: TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w600,
@@ -269,7 +269,7 @@ class _HomeScreenState extends State<HomeScreen> {
           const Padding(
             padding: EdgeInsets.all(14),
             child: Text(
-              'Sources : SlaveVoyages et African Names Database',
+              'Sources: SlaveVoyages & African Names Database',
               style: TextStyle(
                 fontSize: 10,
                 color: AppTheme.inkMuted,

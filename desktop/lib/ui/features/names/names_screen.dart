@@ -37,14 +37,14 @@ class _NamesScreenState extends State<NamesScreen> {
   // labels written in the registers (Lucumi, Carabali, Gangá…), not modern
   // ethnonyms, which those registers do not use.
   static const List<_PersonFilter> _filters = [
-    _PersonFilter('Tous'),
-    _PersonFilter('Personnes libérées', role: 'liberated_african'),
+    _PersonFilter('All'),
+    _PersonFilter('Liberated Africans', role: 'liberated_african'),
     _PersonFilter(
-      'Parcours détaillés',
+      'Detailed biographies',
       role: 'abolitionist_author,survivor_narrator,rebel_leader',
     ),
-    _PersonFilter('Capitaines', role: 'captain'),
-    _PersonFilter('Armateurs', role: 'owner'),
+    _PersonFilter('Captains', role: 'captain'),
+    _PersonFilter('Owners', role: 'owner'),
     _PersonFilter('Lucumi', ethnonym: 'Lucumi'),
     _PersonFilter('Congo', ethnonym: 'Congo'),
     _PersonFilter('Carabali', ethnonym: 'Carabali'),
@@ -103,7 +103,7 @@ class _NamesScreenState extends State<NamesScreen> {
       setState(() {
         _persons = [];
         _isLoading = false;
-        _notice = 'Les notices ne sont pas disponibles pour le moment.';
+        _notice = 'Records are currently unavailable.';
       });
     }
   }
@@ -144,7 +144,7 @@ class _NamesScreenState extends State<NamesScreen> {
           children: [
             // 1. Editorial Header (Figma 2:103)
             const Text(
-              'Personnes et parcours',
+              'People and biographies',
               style: TextStyle(
                 fontFamily: 'serif',
                 fontSize: 20,
@@ -156,8 +156,8 @@ class _NamesScreenState extends State<NamesScreen> {
             const SizedBox(height: 3),
             Text(
               _totalPersons > 0
-                  ? '${_formatCount(_totalPersons)} ${_selectedFilter == _filters.first && _appliedSearch.isEmpty ? 'personnes nommées dans les archives' : 'notices correspondent à cette sélection'}'
-                  : 'Des parcours individuels préservés dans les archives',
+                  ? '${_formatCount(_totalPersons)} ${_selectedFilter == _filters.first && _appliedSearch.isEmpty ? 'named individuals in the archives' : 'records match this selection'}'
+                  : 'Individual lives preserved in the archives',
               style: const TextStyle(
                 fontSize: 11,
                 color: AppTheme.inkSecondary,
@@ -198,7 +198,7 @@ class _NamesScreenState extends State<NamesScreen> {
                         enabledBorder: InputBorder.none,
                         focusedBorder: InputBorder.none,
                         fillColor: Colors.transparent,
-                        hintText: 'Rechercher un nom, une histoire…',
+                        hintText: 'Search a name or biography…',
                         hintStyle: TextStyle(
                           color: AppTheme.inkSecondary,
                           fontSize: 12,
@@ -292,7 +292,7 @@ class _NamesScreenState extends State<NamesScreen> {
                   border: Border.all(color: AppTheme.borderCol),
                 ),
                 child: Text(
-                  _notice ?? 'Aucune notice ne correspond à cette recherche.',
+                  _notice ?? 'No records match this search.',
                   style: const TextStyle(
                     color: AppTheme.inkSecondary,
                     fontSize: 12,
@@ -311,29 +311,29 @@ class _NamesScreenState extends State<NamesScreen> {
                     africanName: _isVoyageActor(p)
                         ? ''
                         : (p.africanName.isNotEmpty
-                              ? 'Nom d’origine : « ${p.africanName} »'
-                              : 'Autre nom non consigné dans cette notice'),
+                              ? 'Original name: "${p.africanName}"'
+                              : 'No alternate name recorded in this notice'),
                     metadata: [
                       if (_isVoyageActor(p))
                         {
-                          'label': 'Voyages documentés',
+                          'label': 'Documented voyages',
                           'val': _formatCount(p.voyageCount),
                         }
                       else
                         {
-                          'label': 'Origine mentionnée',
+                          'label': 'Recorded origin',
                           'val': PublicLabels.origin(p.originEthnonym),
                         },
                       if (p.age > 0)
                         {
-                          'label': p.gender.isEmpty ? 'Âge' : 'Âge · Sexe',
+                          'label': p.gender.isEmpty ? 'Age' : 'Age · Sex',
                           'val': p.gender.isEmpty
-                              ? '${p.age} ans'
-                              : '${p.age} ans • ${PublicLabels.gender(p.gender)}',
+                              ? '${p.age} yrs'
+                              : '${p.age} yrs • ${PublicLabels.gender(p.gender)}',
                         },
                       if (p.arrivalPlace.isNotEmpty)
                         {
-                          'label': 'Navire ou lieu mentionné',
+                          'label': 'Recorded vessel or place',
                           'val':
                               '${p.arrivalPlace} (${p.arrivalYear > 0 ? p.arrivalYear : "-"})',
                         },
@@ -363,7 +363,7 @@ class _NamesScreenState extends State<NamesScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'UNE PERSONNE, UN PARCOURS, DES SOURCES.',
+                    'ONE PERSON, ONE JOURNEY, DOCUMENTED SOURCES.',
                     style: TextStyle(
                       fontSize: 9,
                       fontWeight: FontWeight.bold,
@@ -373,7 +373,7 @@ class _NamesScreenState extends State<NamesScreen> {
                   ),
                   SizedBox(height: 4),
                   Text(
-                    'Les notices reflètent les informations conservées dans les documents historiques. Les lacunes des archives demeurent visibles.',
+                    'Records reflect the information preserved in historical documents. Gaps in the archives remain visible.',
                     style: TextStyle(
                       fontSize: 11,
                       color: AppTheme.inkSecondary,
@@ -521,8 +521,8 @@ class _NamesScreenState extends State<NamesScreen> {
                   ),
                   const SizedBox(height: 10),
 
-                  const Text(
-                    'Voir le graphe et les connexions  →',
+                const Text(
+                  'View graph and connections  →',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,

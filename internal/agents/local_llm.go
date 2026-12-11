@@ -53,7 +53,7 @@ func (m *localLiteRTModel) GenerateContent(ctx context.Context, req *model.LLMRe
 			}
 		}
 		if strings.TrimSpace(prompt) == "" {
-			if !yield(nil, fmt.Errorf("requête de génération vide")) {
+			if !yield(nil, fmt.Errorf("empty generation request")) {
 				return
 			}
 			return

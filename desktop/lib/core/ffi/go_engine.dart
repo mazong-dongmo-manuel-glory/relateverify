@@ -461,7 +461,7 @@ class GoEmbeddedEngine {
 
   String initializeLocalAgentDirect(String modelPath, String libraryPath) {
     if (_initAgentModel == null || _freeCString == null) {
-      throw StateError('Le moteur d’archives Go n’est pas initialisé');
+      throw StateError('The embedded Go archive engine is not initialized');
     }
     final model = modelPath.toNativeUtf8();
     final library = libraryPath.toNativeUtf8();

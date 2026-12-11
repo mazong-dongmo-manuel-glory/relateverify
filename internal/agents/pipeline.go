@@ -136,30 +136,30 @@ type AgentContextPack struct {
 }
 
 func groundedPrompt(question string, pack *AgentContextPack) string {
-	language := "Answer in the user's language."
+	language := "Answer in English."
 	if strings.ContainsAny(strings.ToLower(question), "àâçéèêëîïôùûüÿœ") || strings.Contains(strings.ToLower(question), " qui ") || strings.Contains(strings.ToLower(question), "combien") {
-		language = "Réponds en français."
+		language = "Answer in the user's language."
 	}
-	return "Tu aides à explorer une archive historique. " + language +
-		" Donne une réponse courte et nuancée. Utilise uniquement les faits ci-dessous. " +
-		"Signale les incertitudes et les limites de la source. N'invente aucun nom, chiffre ou date.\n\n" +
-		"QUESTION\n" + question + "\n\nFAITS RELATE DB\n" + pack.FactsContext +
-		"\n\nRÉSUMÉ DE SECOURS\n" + pack.FallbackSummary
+	return "You help users explore a historical archive. " + language +
+		" Give a concise, nuanced answer. Use only the facts below. " +
+		"Flag uncertainties and source limitations. Do not invent any name, figure, or date.\n\n" +
+		"QUESTION\n" + question + "\n\nRELATE DB FACTS\n" + pack.FactsContext +
+		"\n\nFALLBACK SUMMARY\n" + pack.FallbackSummary
 }
 
 func (p *Pipeline) InitializeLocalModel(modelPath, libraryPath string) error {
 	if p.localModel == nil {
-		return fmt.Errorf("moteur de langage local indisponible")
+		return fmt.Errorf("local language model engine unavailable")
 	}
 	return p.localModel.initialize(modelPath, libraryPath)
 }
 
 func (p *Pipeline) AnswerQuestion(ctx context.Context, question string) (*AgentContextPack, error) {
 	if p.ADKRunner == nil {
-		return nil, fmt.Errorf("agent ADK indisponible")
+		return nil, fmt.Errorf("ADK agent unavailable")
 	}
 	if !p.localModel.isReady() {
-		return nil, fmt.Errorf("le moteur Gemma local n'est pas initialisé")
+		return nil, fmt.Errorf("local Gemma engine is not initialized")
 	}
 	return p.RetrieveForAgent(ctx, question)
 }
@@ -345,7 +345,7 @@ func (p *Pipeline) retrieveForAgentCore(ctx context.Context, question string) (*
 					FactsContext:    summary,
 					FallbackSummary: summary,
 					Verdict:         "STATS",
-					Citations:       []string{fmt.Sprintf("SlaveVoyages (TASTDB) — agrégat de %d voyages", agg.Voyages)},
+					Citations:       []string{fmt.Sprintf("SlaveVoyages (TASTDB) — aggregate of %d voyages", agg.Voyages)},
 					ExecutionMs:     time.Since(start).Milliseconds(),
 				}, nil
 			}
@@ -396,10 +396,10 @@ func (p *Pipeline) retrieveForAgentCore(ctx context.Context, question string) (*
 				line += " — perspective: " + perspective
 			}
 			if recorded, ok := node.Data.Details["recorded_label"]; ok && recorded != nil {
-				line += " — libellé d'origine: " + fmt.Sprint(recorded)
+				line += " — original label: " + fmt.Sprint(recorded)
 			}
 			if imputed, ok := node.Data.Details["imputed_variable_labels"]; ok && imputed != nil {
-				line += " — certaines valeurs sont imputées: " + fmt.Sprint(imputed)
+				line += " — some values are imputed: " + fmt.Sprint(imputed)
 			}
 			if citation, ok := node.Data.Details["citation"]; ok && citation != nil && strings.TrimSpace(fmt.Sprint(citation)) != "" {
 				citations = append(citations, strings.TrimSpace(fmt.Sprint(citation)))
@@ -413,14 +413,14 @@ func (p *Pipeline) retrieveForAgentCore(ctx context.Context, question string) (*
 			}
 		}
 		if len(paths) > 0 {
-			factLines = append(factLines, "Liens documentés:\n"+strings.Join(paths, "\n"))
+			factLines = append(factLines, "Documented links:\n"+strings.Join(paths, "\n"))
 		}
 		return &AgentContextPack{
 			Question:        q,
 			ToolUsed:        "archive_graph_search (Relate FULLTEXT + neighborhood)",
 			Cypher:          archiveGraph.Cypher,
 			FactsContext:    strings.Join(factLines, "\n"),
-			FallbackSummary: fmt.Sprintf("Les archives renvoient %d éléments reliés par %d relations pertinentes. Les valeurs imputées sont indiquées séparément des libellés de source.", len(archiveGraph.Nodes), len(archiveGraph.Edges)),
+			FallbackSummary: fmt.Sprintf("The archives return %d records connected by %d documented relationships. Imputed values are flagged separately from original source labels.", len(archiveGraph.Nodes), len(archiveGraph.Edges)),
 			Verdict:         "ARCHIVE_MATCH",
 			Citations:       citations,
 			GraphPaths:      paths,
@@ -570,49 +570,49 @@ func (p *Pipeline) resolveNearbyPlace(question string) (label string, lat, lon f
 	return "", 0, 0, false
 }
 
-// aggregateSummary states an aggregate in French together with its exact scope,
+// aggregateSummary states an aggregate in English together with its exact scope,
 // so the figures cannot be read as answering a narrower or wider question.
 func aggregateSummary(agg *store.VoyageAggregate) string {
-	period := fmt.Sprintf("Entre %d et %d", agg.YearMin, agg.YearMax)
+	period := fmt.Sprintf("Between %d and %d", agg.YearMin, agg.YearMax)
 	switch {
 	case agg.YearMin <= 1500 && agg.YearMax >= 1900:
-		period = "Sur toute la période documentée (1514–1866)"
+		period = "Across the full documented period (1514–1866)"
 	case agg.YearMin == agg.YearMax:
-		period = fmt.Sprintf("En %d", agg.YearMin)
+		period = fmt.Sprintf("In %d", agg.YearMin)
 	}
 	var scope string
 	switch {
 	case agg.Place != "" && agg.EmbarkPlace != "":
-		scope = fmt.Sprintf("dont le lieu d'embarquement correspond à « %s » et le lieu de débarquement à « %s » (port ou région)", agg.EmbarkPlace, agg.Place)
+		scope = fmt.Sprintf("with embarkation matching \"%s\" and disembarkation matching \"%s\" (port or region)", agg.EmbarkPlace, agg.Place)
 	case agg.Place != "":
-		scope = fmt.Sprintf("dont le lieu principal de débarquement correspond à « %s » (port ou région)", agg.Place)
+		scope = fmt.Sprintf("with principal disembarkation matching \"%s\" (port or region)", agg.Place)
 	case agg.EmbarkPlace != "":
-		scope = fmt.Sprintf("dont le lieu principal d'embarquement correspond à « %s » (port ou région)", agg.EmbarkPlace)
+		scope = fmt.Sprintf("with principal embarkation matching \"%s\" (port or region)", agg.EmbarkPlace)
 	default:
-		scope = "tous lieux d'embarquement et de débarquement confondus (aucun lieu reconnu dans la question)"
+		scope = "across all embarkation and disembarkation places (no specific place recognized in the question)"
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "%s, SlaveVoyages documente %s voyages %s : %s personnes débarquées pour %s embarquées (totaux retenus par SlaveVoyages, estimations comprises).",
-		period, frenchInt(agg.Voyages), scope, frenchInt(agg.Disembarked), frenchInt(agg.Embarked))
+	fmt.Fprintf(&b, "%s, SlaveVoyages documents %s voyages %s: %s people disembarked out of %s embarked (SlaveVoyages totals, including historian-imputed estimates).",
+		period, formatInt(agg.Voyages), scope, formatInt(agg.Disembarked), formatInt(agg.Embarked))
 	if agg.DisembarkedImputedOnly > 0 {
-		fmt.Fprintf(&b, " Pour %s de ces voyages, le nombre de personnes débarquées est seulement une estimation imputée, sans décompte d'époque.", frenchInt(agg.DisembarkedImputedOnly))
+		fmt.Fprintf(&b, " For %s of these voyages, the disembarked count is an imputed estimate only, with no contemporary tally.", formatInt(agg.DisembarkedImputedOnly))
 	}
 	if len(agg.TopPorts) > 0 {
 		ports := make([]string, 0, len(agg.TopPorts))
 		for _, port := range agg.TopPorts {
 			name := port.Port
 			if name == "" {
-				name = "port non précisé"
+				name = "unspecified port"
 			}
-			ports = append(ports, fmt.Sprintf("%s (%s voyages, %s débarqués)", name, frenchInt(port.Voyages), frenchInt(port.Disembarked)))
+			ports = append(ports, fmt.Sprintf("%s (%s voyages, %s disembarked)", name, formatInt(port.Voyages), formatInt(port.Disembarked)))
 		}
-		b.WriteString(" Principaux ports de débarquement : " + strings.Join(ports, " ; ") + ".")
+		b.WriteString(" Principal disembarkation ports: " + strings.Join(ports, "; ") + ".")
 	}
 	return b.String()
 }
 
-// frenchInt formats n with non-breaking spaces between thousands (26 026).
-func frenchInt(n int) string {
+// formatInt formats n with commas between thousands (26,026).
+func formatInt(n int) string {
 	digits := strconv.Itoa(n)
 	sign := ""
 	if n < 0 {
@@ -621,7 +621,7 @@ func frenchInt(n int) string {
 	var b strings.Builder
 	for i, d := range digits {
 		if i > 0 && (len(digits)-i)%3 == 0 {
-			b.WriteRune('\u00a0')
+			b.WriteByte(',')
 		}
 		b.WriteRune(d)
 	}

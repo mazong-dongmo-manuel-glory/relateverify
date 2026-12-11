@@ -56,7 +56,7 @@ class RelateAgentService {
 
   final ValueNotifier<int?> installProgress = ValueNotifier<int?>(null);
   final ValueNotifier<String> statusLabel = ValueNotifier<String>(
-    'Préparation des archives…',
+    'Preparing archives…',
   );
 
   /// Where the local model stands; drives the assistant's status banner.
@@ -69,7 +69,7 @@ class RelateAgentService {
   bool get isModelLoaded => modelState.value == AgentModelState.ready;
   bool get isLoading => modelState.value == AgentModelState.loading;
   String? get loadError => _error;
-  String get modelLabel => 'Assistant des archives · Gemma';
+  String get modelLabel => 'Archive Assistant · Gemma';
 
   Future<File?> _findPreStagedModelFile() async {
     final execDir = File(Platform.resolvedExecutable).parent.path;
@@ -116,7 +116,7 @@ class RelateAgentService {
         0,
         99,
       );
-      statusLabel.value = 'Préparation de Gemma : ${installProgress.value}%';
+      statusLabel.value = 'Preparing Gemma: ${installProgress.value}%';
       await Future<void>.delayed(const Duration(seconds: 1));
     }
   }
@@ -186,26 +186,26 @@ class RelateAgentService {
       final modelFile = await _findPreStagedModelFile();
       if (!await FlutterEdgeAi.isModelInstalled(_modelFileName)) {
         if (modelFile != null) {
-          statusLabel.value = 'Installation locale de Gemma…';
+          statusLabel.value = 'Installing Gemma locally…';
           await FlutterEdgeAi.installModel(
             modelType: ModelType.gemma4,
             fileType: ModelFileType.litertlm,
           ).fromFile(modelFile.path).install();
         } else {
-          statusLabel.value = 'Téléchargement de Gemma…';
+          statusLabel.value = 'Downloading Gemma…';
           await FlutterEdgeAi.installModelFromCatalog(
             LiteRtLmModels.gemma4E2bIt.generic,
           ).withProgress((percent) {
             installProgress.value = percent;
-            statusLabel.value = 'Préparation de Gemma : $percent%';
+            statusLabel.value = 'Preparing Gemma: $percent%';
           }).install();
         }
       }
       final installedPath = await FlutterEdgeAi.getModelPath(_modelFileName);
       if (!await File(installedPath).exists()) {
-        throw StateError('Le modèle local Gemma n’est pas disponible.');
+        throw StateError('The local Gemma model is not available.');
       }
-      statusLabel.value = 'Chargement de Gemma…';
+      statusLabel.value = 'Loading Gemma…';
       // Loading the weights takes seconds: keep it off the UI isolate.
       final result = await GoEmbeddedEngine.instance.invoke(
         EngineCall.initializeAgent,
@@ -215,18 +215,18 @@ class RelateAgentService {
         throw StateError(
           result is Map<String, dynamic>
               ? result['error'].toString()
-              : 'Réponse inattendue du moteur local.',
+              : 'Unexpected response from the local engine.',
         );
       }
       installProgress.value = 100;
-      statusLabel.value = 'Archives prêtes';
+      statusLabel.value = 'Archives ready';
       modelState.value = AgentModelState.ready;
       return true;
     } catch (error) {
       _error = error.toString();
       debugPrint('Local Gemma unavailable: $error');
       installProgress.value = null;
-      statusLabel.value = 'Assistant local indisponible';
+      statusLabel.value = 'Local assistant unavailable';
       modelState.value = AgentModelState.unavailable;
       return false;
     }
@@ -244,11 +244,11 @@ class RelateAgentService {
     // A model that is still downloading or loading must not hold the question
     // back: the archives can already answer on their own.
     final withModel = !isLoading && await ensureInitialized();
-    final label = withModel ? modelLabel : 'Recherche dans les archives';
+    final label = withModel ? modelLabel : 'Archive search';
     yield AgentTurnUpdate(
       question: q,
-      answerText: 'Recherche dans les archives et préparation des sources…',
-      toolUsed: 'Recherche dans les archives',
+      answerText: 'Searching the archives and assembling sources…',
+      toolUsed: 'Archive search',
       cypher: '',
       verdict: 'SEARCHING',
       citations: const [],
@@ -266,7 +266,7 @@ class RelateAgentService {
     );
     timer.stop();
     if (pack is! Map<String, dynamic>) {
-      throw StateError('Réponse inattendue du moteur d’archives.');
+      throw StateError('Unexpected response from the archive engine.');
     }
     if (pack.containsKey('error')) throw StateError(pack['error'].toString());
     final graph = pack['subgraph'];

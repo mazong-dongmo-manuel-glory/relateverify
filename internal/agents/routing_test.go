@@ -42,9 +42,9 @@ func TestAgentRouting(t *testing.T) {
 		contains []string
 	}{
 		// A scoped count is aggregated over the matching voyages…
-		{"Combien de captifs ont été débarqués à Cuba en 1820 ?", "aggregate_voyages", []string{"En 1820", "« cuba »"}},
-		{"How many captives were disembarked in Virginia between 1700 and 1750?", "aggregate_voyages", []string{"Entre 1700 et 1750", "« virginia »"}},
-		{"Combien de voyages en 1790 ?", "aggregate_voyages", []string{"En 1790", "tous lieux"}},
+		{"Combien de captifs ont été débarqués à Cuba en 1820 ?", "aggregate_voyages", []string{"In 1820", "\"cuba\""}},
+		{"How many captives were disembarked in Virginia between 1700 and 1750?", "aggregate_voyages", []string{"Between 1700 and 1750", "\"virginia\""}},
+		{"Combien de voyages en 1790 ?", "aggregate_voyages", []string{"In 1790", "all embarkation"}},
 		// …and only an unscoped one gets the whole-database overview.
 		{"Combien de voyages au total ?", "database_overview", nil},
 		// A count about a named vessel is audited against that vessel's voyage.
